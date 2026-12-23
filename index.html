@@ -2376,9 +2376,36 @@ const TerminalSession = ({ title = "psql — nursery", db = "nursery", steps, in
   );
 };
 const SectionCtx = createContext(null);
+/* Finished parts of lectures and tutorials: { "3.learn.p1": ["intro", ...], "3.tut": [...] }.
+   The study tracker (yoeldavi.github.io/study-tracker) reads this key, so keep the key and the part ids stable. */
+const DONE_KEY = "study:v1:db";
+const loadDone = () => safeLoad(DONE_KEY, {}) || {};
+const doneUnitOf = (resetKey) => {
+  const [a, b] = String(resetKey).split("-");
+  return a === "tut" ? `${b}.tut` : `${a}.learn.${b}`;
+};
+const useDoneParts = (resetKey, pages) => {
+  const unit = doneUnitOf(resetKey);
+  const [all, setAll] = useState(loadDone);
+  useEffect(() => {
+    const sync = (e) => (e.key === DONE_KEY || e.key === null) && setAll(loadDone());
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  const done = useMemo(() => pages.map((p) => p.id).filter((id) => (all[unit] || []).includes(id)), [all, unit, pages]);
+  const setDone = useCallback((id, on) => {
+    const cur = loadDone();
+    const rest = (cur[unit] || []).filter((x) => x !== id);
+    const next = { ...cur, [unit]: on ? [...rest, id] : rest };
+    safeSave(DONE_KEY, next);
+    setAll(next);
+  }, [unit]);
+  return [done, setDone];
+};
 const SectionGroup = ({ children, pages, pdfSrc, resetKey, showPdf = true }) => {
   const [idx, setIdx] = useState(0);
   const topRef = useRef(null);
+  const [done, setDone] = useDoneParts(resetKey, pages);
   useEffect(() => setIdx(0), [resetKey]);
   const goIdx = useCallback(
     (i) => {
@@ -2393,27 +2420,38 @@ const SectionGroup = ({ children, pages, pdfSrc, resetKey, showPdf = true }) => 
   );
   const goId = useCallback((id) => goIdx(pages.findIndex((p) => p.id === id)), [pages, goIdx]);
   const value = useMemo(
-    () => ({ idx, pages, current: pages[idx] && pages[idx].id, goIdx, goId, pdfSrc, showPdf, topRef, resetKey }),
-    [idx, pages, goIdx, goId, pdfSrc, showPdf, resetKey]
+    () => ({ idx, pages, current: pages[idx] && pages[idx].id, goIdx, goId, pdfSrc, showPdf, topRef, resetKey, done, setDone }),
+    [idx, pages, goIdx, goId, pdfSrc, showPdf, resetKey, done, setDone]
   );
   return /* @__PURE__ */ React.createElement(SectionCtx.Provider, { value }, children);
 };
 const PagerStrip = () => {
   const ctx = useContext(SectionCtx);
   const stripRef = useRef(null);
-  const { idx, pages } = ctx;
+  const { idx, pages, done } = ctx;
+  const isDone = done.includes(ctx.current);
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
     const el = strip.querySelector('[aria-current="step"]');
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [idx]);
-  return /* @__PURE__ */ React.createElement("div", { ref: ctx.topRef, className: "scroll-mt-4" }, /* @__PURE__ */ React.createElement(Card, { className: "p-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline justify-between gap-3 mb-2.5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "kicker" }, "חלק"), /* @__PURE__ */ React.createElement("span", { className: "mono font-bold text-[15px]" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr" }, idx + 1, " / ", pages.length)), /* @__PURE__ */ React.createElement("span", { className: "font-bold text-[15px] truncate" }, /* @__PURE__ */ React.createElement("bdi", null, pages[idx].label))), /* @__PURE__ */ React.createElement("span", { className: "text-[12px] text-[var(--muted)] hidden sm:inline" }, "אפשר לעבור עם החצים במקלדת")), /* @__PURE__ */ React.createElement("div", { className: "flex gap-1 mb-3", dir: "rtl", "aria-hidden": "true" }, pages.map((p, i) => /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { ref: ctx.topRef, className: "scroll-mt-4" }, /* @__PURE__ */ React.createElement(Card, { className: "p-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline justify-between gap-3 mb-2.5" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-baseline gap-2 min-w-0" }, /* @__PURE__ */ React.createElement("span", { className: "kicker" }, "חלק"), /* @__PURE__ */ React.createElement("span", { className: "mono font-bold text-[15px]" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr" }, idx + 1, " / ", pages.length)), /* @__PURE__ */ React.createElement("span", { className: "font-bold text-[15px] truncate" }, /* @__PURE__ */ React.createElement("bdi", null, pages[idx].label))), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 shrink-0" }, /* @__PURE__ */ React.createElement("span", { className: "text-[12px] text-[var(--muted)] hidden sm:inline" }, "הושלמו ", /* @__PURE__ */ React.createElement("bdi", { dir: "ltr" }, done.length, " / ", pages.length)), /* @__PURE__ */ React.createElement(
+    "button",
+    {
+      type: "button",
+      "aria-pressed": isDone,
+      title: "חלק מסומן לבד כשעוברים ממנו לחלק הבא",
+      onClick: () => ctx.setDone(ctx.current, !isDone),
+      className: cx("focus-ring rounded-full border px-3 py-1 text-[12.5px] font-semibold transition-colors", isDone ? "border-[var(--green)] bg-[var(--green-soft)] text-[var(--green)]" : "border-[var(--line-2)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)]")
+    },
+    isDone ? "✓ הושלם" : "סימון כהושלם"
+  ))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-1 mb-3", dir: "rtl", "aria-hidden": "true" }, pages.map((p, i) => /* @__PURE__ */ React.createElement(
     "span",
     {
       key: p.id,
       className: "h-1.5 flex-1 rounded-full transition-colors",
-      style: { background: i < idx ? "var(--accent)" : i === idx ? "var(--mark)" : "var(--line)" }
+      style: { background: i === idx ? "var(--mark)" : done.includes(p.id) ? "var(--green)" : "var(--line)" }
     }
   ))), /* @__PURE__ */ React.createElement("div", { ref: stripRef, className: "flex gap-1.5 overflow-x-auto thin-scroll pb-1.5", role: "tablist", "aria-label": "נושאי המצגת" }, pages.map((p, i) => /* @__PURE__ */ React.createElement(
     "button",
@@ -2426,10 +2464,10 @@ const PagerStrip = () => {
       onClick: () => ctx.goIdx(i),
       className: cx(
         "focus-ring shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold whitespace-nowrap transition-colors",
-        i === idx ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]" : i < idx ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--line-2)]"
+        i === idx ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--surface)]" : done.includes(p.id) ? "border-[var(--green)] bg-[var(--green-soft)] text-[var(--green)]" : "border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--ink)] hover:border-[var(--line-2)]"
       )
     },
-    /* @__PURE__ */ React.createElement("span", { className: "mono text-[11px] opacity-70" }, i + 1),
+    /* @__PURE__ */ React.createElement("span", { className: "mono text-[11px] opacity-70" }, done.includes(p.id) ? "✓" : i + 1),
     /* @__PURE__ */ React.createElement("bdi", null, p.label)
   )))));
 };
@@ -2438,11 +2476,17 @@ const PagerNav = () => {
   const { idx, pages } = ctx;
   const prev = pages[idx - 1];
   const next = pages[idx + 1];
+  const allDone = ctx.done.length === pages.length;
+  const lastDone = !next && ctx.done.includes(ctx.current);
+  const goNext = () => {
+    if (!ctx.done.includes(ctx.current)) ctx.setDone(ctx.current, true);
+    if (next) ctx.goIdx(idx + 1);
+  };
   useEffect(() => {
     const onKey = (e) => {
       const tag = e.target && e.target.tagName || "";
       if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
-      if (e.key === "ArrowLeft" && next) ctx.goIdx(idx + 1);
+      if (e.key === "ArrowLeft" && next) goNext();
       else if (e.key === "ArrowRight" && prev) ctx.goIdx(idx - 1);
     };
     window.addEventListener("keydown", onKey);
@@ -2463,12 +2507,12 @@ const PagerNav = () => {
     "button",
     {
       type: "button",
-      disabled: !next,
-      onClick: () => ctx.goIdx(idx + 1),
+      disabled: lastDone,
+      onClick: goNext,
       className: cx(base, "items-end text-end border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:opacity-90")
     },
-    /* @__PURE__ */ React.createElement("span", { className: "font-bold text-[16px] flex items-center gap-1.5" }, "הבא ", /* @__PURE__ */ React.createElement(ChevronLeft, { size: 18 })),
-    /* @__PURE__ */ React.createElement("span", { className: "text-[13px] opacity-85 truncate max-w-full" }, next ? /* @__PURE__ */ React.createElement("bdi", null, next.label) : "סיימתם את המצגת")
+    /* @__PURE__ */ React.createElement("span", { className: "font-bold text-[16px] flex items-center gap-1.5" }, next ? "הבא " : lastDone ? "✓ הושלם" : "סיימתי", next && /* @__PURE__ */ React.createElement(ChevronLeft, { size: 18 })),
+    /* @__PURE__ */ React.createElement("span", { className: "text-[13px] opacity-85 truncate max-w-full" }, next ? /* @__PURE__ */ React.createElement("bdi", null, next.label) : allDone ? "כל החלקים הושלמו" : lastDone ? `נשארו ${pages.length - ctx.done.length} חלקים לא מסומנים` : "זה החלק האחרון")
   ));
 };
 const Paged = ({ children }) => {
