@@ -456,6 +456,9 @@ body{background:var(--page-bg);color:var(--page-fg)}
   .w-20 {
     width: calc(var(--spacing) * 20);
   }
+  .w-28 {
+    width: calc(var(--spacing) * 28);
+  }
   .w-\[78px\] {
     width: 78px;
   }
@@ -575,6 +578,9 @@ body{background:var(--page-bg);color:var(--page-fg)}
   .grid-cols-\[34px_1fr_1\.4fr_1\.2fr\] {
     grid-template-columns: 34px 1fr 1.4fr 1.2fr;
   }
+  .grid-cols-\[50px_1fr\] {
+    grid-template-columns: 50px 1fr;
+  }
   .grid-cols-\[50px_90px_1fr\] {
     grid-template-columns: 50px 90px 1fr;
   }
@@ -583,6 +589,9 @@ body{background:var(--page-bg);color:var(--page-fg)}
   }
   .grid-cols-\[56px_1fr_1fr\] {
     grid-template-columns: 56px 1fr 1fr;
+  }
+  .grid-cols-\[70px_1fr_1fr\] {
+    grid-template-columns: 70px 1fr 1fr;
   }
   .grid-cols-\[80px_1fr\] {
     grid-template-columns: 80px 1fr;
@@ -613,6 +622,12 @@ body{background:var(--page-bg);color:var(--page-fg)}
   }
   .grid-cols-\[170px_1fr\] {
     grid-template-columns: 170px 1fr;
+  }
+  .grid-cols-\[190px_1fr\] {
+    grid-template-columns: 190px 1fr;
+  }
+  .grid-cols-\[210px_1fr\] {
+    grid-template-columns: 210px 1fr;
   }
   .flex-col {
     flex-direction: column;
@@ -4808,7 +4823,7 @@ const TriviaTab = ({ status, setStatus, week = 1 }) => {
         status[cur.id] === "known" ? "bg-[var(--green)]" : status[cur.id] === "review" ? "bg-[var(--amber)]" : "bg-[var(--line)]"
       )
     }
-  ), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 mb-4" }, /* @__PURE__ */ React.createElement(TopicTag, { topic: cur.topic }), /* @__PURE__ */ React.createElement(Tag, null, /* @__PURE__ */ React.createElement(FileText, { size: 12 }), " ", /* @__PURE__ */ React.createElement("bdi", null, cur.src)), [1, 2, 3, 4, 5, 6, 7].filter((n) => cur[`w${n}`]).map((n) => /* @__PURE__ */ React.createElement(Tag, { key: n, tone: n === week ? "accent" : "neutral" }, /* @__PURE__ */ React.createElement(Target, { size: 12 }), " שבוע ", n)), /* @__PURE__ */ React.createElement("span", { className: "ms-auto text-[13px] font-semibold text-[var(--muted)]" }, safeIdx + 1, " / ", filtered.length)), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] sm:text-[20px] font-bold leading-relaxed" }, rich(cur.q)), cur.code && /* @__PURE__ */ React.createElement(CodeWindow, { title: "exam_snippet.sql", code: cur.code, className: "mt-4" }), /* @__PURE__ */ React.createElement("div", { className: "mt-5" }, revealed ? /* @__PURE__ */ React.createElement(AnswerBlock, { item: cur }) : /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-2 mb-4" }, /* @__PURE__ */ React.createElement(TopicTag, { topic: cur.topic }), /* @__PURE__ */ React.createElement(Tag, null, /* @__PURE__ */ React.createElement(FileText, { size: 12 }), " ", /* @__PURE__ */ React.createElement("bdi", null, cur.src)), [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => cur[`w${n}`]).map((n) => /* @__PURE__ */ React.createElement(Tag, { key: n, tone: n === week ? "accent" : "neutral" }, /* @__PURE__ */ React.createElement(Target, { size: 12 }), " שבוע ", n)), /* @__PURE__ */ React.createElement("span", { className: "ms-auto text-[13px] font-semibold text-[var(--muted)]" }, safeIdx + 1, " / ", filtered.length)), /* @__PURE__ */ React.createElement("div", { className: "text-[18px] sm:text-[20px] font-bold leading-relaxed" }, rich(cur.q)), cur.code && /* @__PURE__ */ React.createElement(CodeWindow, { title: "exam_snippet.sql", code: cur.code, className: "mt-4" }), /* @__PURE__ */ React.createElement("div", { className: "mt-5" }, revealed ? /* @__PURE__ */ React.createElement(AnswerBlock, { item: cur }) : /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
@@ -7034,13 +7049,13 @@ function nfPreserveTrace(F, parts, f) {
     ch = false;
     parts.forEach((P2, i) => {
       const inter = Z.filter((a) => P2.includes(a));
-      const cl = nfClosure(inter, F).filter((a) => P2.includes(a));
-      const add = cl.filter((a) => !Z.includes(a));
+      const cl2 = nfClosure(inter, F).filter((a) => P2.includes(a));
+      const add = cl2.filter((a) => !Z.includes(a));
       if (add.length) {
         Z = nfSet([...Z, ...add]);
         ch = true;
       }
-      log.push({ kind: "step", i, inter, cl, add, Z: Z.slice() });
+      log.push({ kind: "step", i, inter, cl: cl2, add, Z: Z.slice() });
     });
   }
   return { ok: f.R.every((a) => Z.includes(a)), log, Z };
@@ -8581,7 +8596,1154 @@ TRIVIA.push(
   { id: "opt26", topic: "opt", w7: true, src: "הרצאה 9 · שקף 115", q: "מתי כדאי אינדקס Bitmap?", a: "בעמודה עם מעט ערכים שונים (למשל מגדר), ובשאילתות שמשלבות כמה עמודות עם AND / OR.", ex: "הפעולות הן פעולות ביטים מהירות. בעמודה עם הרבה ערכים הוא גדול ולא יעיל." },
   { id: "opt27", topic: "opt", w7: true, src: "הרצאה 9 · שקף 57", q: "באיזה מצב עדיפה מדיניות MRU על פני LRU בניהול Buffer?", a: "בסריקה חוזרת של קובץ גדול מגודל המאגר.", ex: "LRU מוציא תמיד את הבלוק שיידרש הכי מהר, ו-MRU מוציא את זה שזה עתה נקרא." }
 );
+const raJoin = (R, S) => {
+  const common = R.cols.filter((c) => S.cols.includes(c));
+  const cols = [...R.cols, ...S.cols.filter((c) => !common.includes(c))];
+  const rows = [];
+  R.rows.forEach((r) => S.rows.forEach((s) => {
+    if (common.every((c) => r[c] === s[c])) rows.push({ ...r, ...s });
+  }));
+  return { cols, rows };
+};
+const raDivide = (R, S) => {
+  const keep = R.cols.filter((c) => !S.cols.includes(c));
+  const groups = /* @__PURE__ */ new Map();
+  R.rows.forEach((r) => {
+    const k = keep.map((c) => r[c]).join("|");
+    if (!groups.has(k)) groups.set(k, { row: Object.fromEntries(keep.map((c) => [c, r[c]])), set: /* @__PURE__ */ new Set() });
+    groups.get(k).set.add(S.cols.map((c) => r[c]).join("|"));
+  });
+  const need = S.rows.map((s) => S.cols.map((c) => s[c]).join("|"));
+  return { cols: keep, rows: [...groups.values()].filter((g) => need.every((n) => g.set.has(n))).map((g) => g.row) };
+};
+const RA_R = sqT(["A", "B"], [["a1", "x"], ["a2", "x"], ["a2", "y"], ["a3", "x"], ["a3", "y"], ["a3", "z"]]);
+const RA_S1 = sqT(["B", "C"], [["x", "c1"], ["y", "c2"], ["y", "c3"], ["w", "c4"]]);
+const RA_S2 = sqT(["B"], [["x"], ["y"]]);
+const RaLab = () => {
+  const [op, setOp] = useState("join");
+  const [sel, setSel] = useState("x");
+  const res = op === "join" ? raJoin(RA_R, RA_S1) : op === "div" ? raDivide(RA_R, RA_S2) : op === "sel" ? { cols: RA_R.cols, rows: RA_R.rows.filter((r) => r.B === sel) } : { cols: ["B"], rows: sqDistinct(RA_R.rows.map((r) => ({ B: r.B }))) };
+  const expr = op === "join" ? "R ⋈ S" : op === "div" ? "R ÷ T" : op === "sel" ? `σ B='${sel}' (R)` : "π B (R)";
+  const note = {
+    join: "רק שורות עם אותו ערך ב-B (העמודה המשותפת) נשארות. השורה (w, c4) מ-S אין לה בן זוג ולכן נעלמת, ו-a1 מופיע פעם אחת כי ל-x יש רק c1.",
+    div: "ל-a2 יש גם x וגם y ← נכנס. ל-a3 יש x, y ו-z ← נכנס (שורות נוספות לא מפריעות). ל-a1 יש רק x ← לא נכנס. החילוק עונה על 'לכל'.",
+    sel: "סינון שורות לפי תנאי: הסכמה לא משתנה, רק מספר השורות.",
+    proj: "בחירת עמודות. הכפילויות נעלמות כי תוצאה של אלגברה רלציונית היא קבוצה."
+  }[op];
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Calculator, title: "מעבדת אלגברה רלציונית: חישוב בפועל" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5" }, [["join", "צירוף טבעי ⋈"], ["div", "חילוק ÷"], ["sel", "בחירה σ"], ["proj", "הטלה π"]].map(([k, l]) => /* @__PURE__ */ React.createElement(SegButton, { key: k, active: op === k, onClick: () => setOp(k) }, l))), op === "sel" && /* @__PURE__ */ React.createElement("div", { className: "flex gap-1.5" }, ["x", "y", "z"].map((v) => /* @__PURE__ */ React.createElement(SegButton, { key: v, active: sel === v, onClick: () => setSel(v) }, "B = " + v))), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-3 items-start" }, /* @__PURE__ */ React.createElement(SqlTable, { name: "R", t: RA_R }), op === "join" && /* @__PURE__ */ React.createElement(SqlTable, { name: "S", t: RA_S1 }), op === "div" && /* @__PURE__ */ React.createElement(SqlTable, { name: "T", t: RA_S2 }), /* @__PURE__ */ React.createElement(SqlTable, { name: expr, t: { cols: res.cols, rows: res.rows } })), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-[13.5px] leading-relaxed" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono font-bold" }, expr), " ← ", rt(note)));
+};
+const W3T2_PAGES = [
+  { id: "ra-ops", label: "האופרטורים" },
+  { id: "ra-join", label: "צירוף והטלה" },
+  { id: "ra-div", label: "חילוק" },
+  { id: "ra-agg", label: "אגרגציה" },
+  { id: "ra-method", label: "שיטת הפתרון" },
+  { id: "ra-ex", label: "תרגילי הגינה" },
+  { id: "ra-sum", label: "סיכום" }
+];
+const W3T2Summary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 4 · אלגברה רלציונית",
+    title: "לכתוב שאילתות באלגברה רלציונית",
+    subtitle: "בהרצאה למדנו מה כל אופרטור עושה. בתרגול מתרגלים לתרגם שאלה בעברית לביטוי אלגברי: איזה טבלאות, איפה מחברים, מה מסננים ומה מציגים.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "accent" }, rt("12 תרגילים בנושא משתלה"))],
+    goals: [rt("לקרוא ולכתוב σ, π, ⋈, ÷ ואגרגציה."), rt("לזהות מתי נדרש חילוק ('לכל')."), rt("לפרק שאלה מורכבת לשלבי ביניים עם שמות ברורים."), rt("לפתור את תרגילי המשתלה.")],
+    toc: W3T2_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "ra-ops", title: "האופרטורים בקצרה", icon: Calculator, slides: [2, 6] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["σ condition (R)", "בחירה: שורות שעומדות בתנאי. אותה סכמה."], ["π cols (R)", "הטלה: רק העמודות שצוינו, בלי כפילויות."], ["R ⋈ S", "צירוף טבעי: על כל העמודות ששמן זהה."], ["R ⋈ condition S", "צירוף תטא: מכפלה וסינון לפי תנאי כללי."], ["R ÷ S", "חילוק: ערכים ב-R שמופיעים עם כל ערכי S."], ["ℑ", "אגרגציה: COUNT, SUM, MAX וכו', עם קיבוץ."]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[170px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono font-bold" }, a), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "לזכור" }, rt("תוצאה של אלגברה רלציונית היא קבוצה, ולכן אין שורות כפולות. ב-SQL כפילויות נשארות אלא אם כותבים DISTINCT."))), /* @__PURE__ */ React.createElement(Section, { id: "ra-join", title: "צירוף טבעי והטלה: דוגמה מחושבת", icon: Link2, slides: [7, 14] }, /* @__PURE__ */ React.createElement(RP, null, "בצירוף טבעי כל שורה מ-R מוצמדת לכל שורה ב-S עם אותו ערך בעמודה המשותפת. ב-R ⋈ S לערך a2 יש שתי שורות (b=x ו-b=y). אם ל-y יש שתי התאמות ב-S, a2 יופיע פעמיים, פעם לכל התאמה. נסו בעצמכם:"), /* @__PURE__ */ React.createElement(RaLab, null), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "תנאי תטא" }, rt("כשאין עמודה משותפת, או כשהתנאי הוא לא שוויון, כותבים צירוף עם תנאי: R ⋈ R.a < S.b S. זה שקול למכפלה קרטזית ואחריה בחירה."))), /* @__PURE__ */ React.createElement(Section, { id: "ra-div", title: "חילוק: מתי משתמשים בו", icon: Filter, slides: [15, 22] }, /* @__PURE__ */ React.createElement(RP, null, "מזהים חילוק לפי המילה 'לכל' או 'כל ה': 'סטודנטים שלקחו את כל קורסי החובה', 'מנהל של כל המחלקות'. R ÷ S מחזיר את ערכי העמודות של R שאינן ב-S, שמופיעים עם כל השורות של S."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "mandatory.ra", lang: "text", code: `Student_Courses(Student, Course)
+Mandatory(Course)
+
+Student_Courses ÷ Mandatory
+-- students who took every mandatory course` }), /* @__PURE__ */ React.createElement(CodeWindow, { title: "alt-form.ra", lang: "text", code: `-- the same without division:
+All = π Student (Student_Courses)
+Missing = π Student ( (All × Mandatory) − Student_Courses )
+Answer = All − Missing` })), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "דוגמת 'כל המחלקות'" }, rt("אם יש טבלת (מנהל, מחלקה) וטבלת כל המחלקות, ההפרש הנ״ל נותן מי מנהל את כולן. הטריק: בונים 'מה היה צריך להיות' (מכפלה), מחסרים 'מה יש' ומקבלים מי חסר לו משהו.")), /* @__PURE__ */ React.createElement(QuickCheck, { q: "R(A,B) ו-S(B). מה הסכמה של R ÷ S?", options: ["(A,B)", "(A)", "(B)", "אין סכמה"], correct: 1, explain: "התוצאה כוללת את העמודות של R שלא ב-S, כלומר A." })), /* @__PURE__ */ React.createElement(Section, { id: "ra-agg", title: "אגרגציה", icon: Hash, slides: [23, 26] }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "agg.ra", lang: "text", code: `-- notation: grouping-columns  ℑ  function(column)
+Dept ℑ COUNT(EmpId), AVG(Salary) (Employees)
+
+-- without a grouping column: one row for the whole table
+ℑ MAX(Salary) (Employees)` }), /* @__PURE__ */ React.createElement(RP, null, "אחרי אגרגציה אפשר להמשיך בבחירה: כדי לקבל 'לקוחות עם יותר מרכישה אחת שלא שולמה', קודם סופרים (ℑ COUNT) ואז מסננים (σ count > 1), כמו HAVING ב-SQL.")), /* @__PURE__ */ React.createElement(Section, { id: "ra-method", title: "שיטת הפתרון", icon: Workflow, slides: [27, 29] }, /* @__PURE__ */ React.createElement("ol", { className: "space-y-1.5 list-none p-0 m-0" }, ["אילו שדות צריך להציג? ← π אחרון.", "באילו טבלאות הם נמצאים, ומה הטבלאות החסרות שמחברות ביניהן?", "מה העמודה המשותפת לכל חיבור? ← ⋈ (בדקו ששמות העמודות זהים, או שנו שם).", "אילו תנאים מופיעים בשאלה? ← σ.", "אם יש 'לכל' ← חילוק או הפרש. אם יש 'כמה' ← אגרגציה."].map((t, i) => /* @__PURE__ */ React.createElement("li", { key: i, className: "flex gap-2 text-[14px]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-6 h-6 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold shrink-0" }, i + 1), /* @__PURE__ */ React.createElement("span", null, rt(t))))), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "טיפ" }, rt("תנו שמות משמעותיים לתוצאות הביניים (לדוגמה SpringPlants, LateOrders) ולא רק T1 ו-T2. כך קל יותר לבדוק את הפתרון ואת עצמכם."))), /* @__PURE__ */ React.createElement(Section, { id: "ra-ex", title: "תרגילי המשתלה", icon: Target, slides: [30, 40] }, /* @__PURE__ */ React.createElement(RP, null, "הסכמה: Plants (צמח), Customers (לקוחות), Sales (מכירות, כולל הנחה ותאריך תשלום), Fields (שדות) ו-Plants_in_Fields. נסו לפתור לפני שחושפים. הפתרונות הם הצעה, ויש כמה ניסוחים נכונים."), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement(Reveal, { n: 1, q: "מכירות שבהן ההנחה גבוהה מ-20%." }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, "σ discount > 20 (Sales)")), /* @__PURE__ */ React.createElement(Reveal, { n: 2, q: "תאריכי מכירה של צמחים שפורחים באביב." }, /* @__PURE__ */ React.createElement(RP, null, "מחברים Plants עם Sales לפי קוד צמח, מסננים עונת פריחה = אביב ומטילים את תאריך המכירה."), /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, "π sale_date ( σ bloom='spring' (Plants ⋈ Sales) )")), /* @__PURE__ */ React.createElement(Reveal, { n: 3, q: "לקוחות שקנו 'אלמון הודי'." }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, "π cust_name ( Customers ⋈ Sales ⋈ σ plant_name='אלמון הודי' (Plants) )")), /* @__PURE__ */ React.createElement(Reveal, { n: 4, q: "צמחים שנמכרו אחרי 11/03/2006, ולקוחות שמקורם בהודו שקנו." }, /* @__PURE__ */ React.createElement(RP, null, "שתי שאלות באותה שיטה: סינון תאריך ב-Sales או מדינת מוצא ב-Customers, ואז חיבור וההטלה המבוקשת.")), /* @__PURE__ */ React.createElement(Reveal, { n: 5, q: "לקוחות שמאחרים בתשלום (תאריך תשלום NULL)." }, /* @__PURE__ */ React.createElement(RP, null, "NULL נבדק באופרטור מיוחד: σ pay_date IS NULL (Sales). השוואה רגילה = NULL תמיד לא נכונה.")), /* @__PURE__ */ React.createElement(Reveal, { n: 6, q: "לקוחות עם יותר ממכירה אחת שטרם שולמה." }, /* @__PURE__ */ React.createElement(RP, null, "מסננים לא שולם, מקבצים לפי לקוח עם ℑ COUNT, ואז σ count > 1. ביטוי: ", /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, "σ cnt>1 ( cust ℑ COUNT(sale_id)→cnt ( σ pay_date IS NULL (Sales) ) )"))), /* @__PURE__ */ React.createElement(Reveal, { n: 7, q: "צמחי קיץ ב'שתילי הצפון', וצמחי חורף יקרים מ-30 ₪ שלא שולמו." }, /* @__PURE__ */ React.createElement(RP, null, "צירוף של Plants_in_Fields, Fields ו-Plants, סינון לפי עונה ושם השדה. בתרגיל השני מוסיפים סינון מחיר וסינון תשלום.")), /* @__PURE__ */ React.createElement(Reveal, { n: 8, q: "צמחים במחיר פחות מ-20 שנקנו על ידי לקוחות עם הנחה מעל 20%." }, /* @__PURE__ */ React.createElement(RP, null, "מחברים את שלוש הטבלאות ומסננים שני תנאים. כל התנאים יכולים להיות בבחירה אחת עם AND.")))), /* @__PURE__ */ React.createElement(Section, { id: "ra-sum", title: "סיכום", icon: GraduationCap, slides: [40, 40] }, /* @__PURE__ */ React.createElement(RB, { items: ["חיבור = ⋈ על עמודה משותפת. אם אין, מוסיפים טבלת קישור.", "'לכל' = חילוק, או הפרש עם מכפלה.", "'כמה' = ℑ ואז σ.", "NULL נבדק עם IS NULL.", "התוצאה היא קבוצה: אין כפילויות."] })));
+const NW_C = sqT(["customerid", "companyname", "country"], [["ALFKI", "Alfreds", "Germany"], ["ANATR", "Ana Trujillo", "Mexico"], ["BONAP", "Bon app", "France"], ["BERGS", "Berglunds", "Sweden"]]);
+const NW_O = sqT(["orderid", "customerid", "orderdate"], [[10248, "ALFKI", "1996-07-04"], [10249, "ANATR", "1996-07-05"], [10250, "ALFKI", "1996-07-08"], [10251, "BONAP", "1996-07-08"]]);
+const nwJoin = NW_O.rows.map((o) => ({ ...o, companyname: NW_C.rows.find((c) => c.customerid === o.customerid).companyname }));
+const nwCnt = NW_C.rows.map((c) => ({ companyname: c.companyname, cnt: NW_O.rows.filter((o) => o.customerid === c.customerid).length }));
+const NW_STEPS = [
+  { cmd: "SELECT c.companyname, o.orderid\nFROM customers c JOIN orders o ON c.customerid = o.customerid\nORDER BY o.orderid;", out: psqlFormat(sqT(["companyname", "orderid"], nwJoin.map((r) => [r.companyname, r.orderid]))), note: "JOIN פנימי: רק לקוחות שיש להם הזמנה. Berglunds נעלם." },
+  { cmd: "SELECT c.companyname, COUNT(o.orderid) AS cnt\nFROM customers c LEFT JOIN orders o ON c.customerid = o.customerid\nGROUP BY c.companyname\nORDER BY cnt DESC, c.companyname;", out: psqlFormat(sqT(["companyname", "cnt"], [...nwCnt].sort((a, b) => b.cnt - a.cnt || a.companyname.localeCompare(b.companyname)).map((r) => [r.companyname, r.cnt]))), note: "LEFT JOIN שומר את כל הלקוחות. COUNT(o.orderid) סופר רק ערכים שאינם NULL ולכן Berglunds מקבל 0. COUNT(*) היה נותן 1." },
+  { cmd: "SELECT c.companyname, COUNT(*) AS cnt\nFROM customers c JOIN orders o ON c.customerid = o.customerid\nGROUP BY c.companyname\nHAVING COUNT(*) > 1;", out: psqlFormat(sqT(["companyname", "cnt"], [["Alfreds", 2]])), note: "HAVING מסנן קבוצות אחרי הקיבוץ. תנאי על אגרגציה לא יכול להיות ב-WHERE." },
+  { cmd: "SELECT companyname FROM customers\nWHERE customerid NOT IN (SELECT customerid FROM orders);", out: psqlFormat(sqT(["companyname"], [["Berglunds"]])), note: "תת-שאילתה: לקוחות שלא הזמינו. שימו לב: אם בתת-שאילתה יש NULL, NOT IN לא מחזיר כלום. NOT EXISTS בטוח יותר." },
+  { cmd: "SELECT companyname FROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customerid = c.customerid);", out: psqlFormat(sqT(["companyname"], [["Berglunds"]])), note: "תת-שאילתה מתואמת: מתייחסת לשורה הנוכחית של השאילתה החיצונית." }
+];
+const EMP = [[1, "Dana", null], [2, "Avi", 1], [3, "Noa", 1], [4, "Gil", 2], [5, "Maya", 4]];
+const REC_STEPS = [
+  { t: "Anchor", rows: [["Dana", 1]], note: "החלק הראשון (העוגן) רץ פעם אחת: העובד שאין לו מנהל." },
+  { t: "איטרציה 1", rows: [["Avi", 2], ["Noa", 2]], note: "החלק הרקורסיבי מצטרף לשורות שנוספו באיטרציה הקודמת (Dana): כל מי שהמנהל שלו הוא Dana." },
+  { t: "איטרציה 2", rows: [["Gil", 3]], note: "מצטרף לתוצאת האיטרציה הקודמת (Avi, Noa): רק ל-Avi יש כפוף, Gil." },
+  { t: "איטרציה 3", rows: [["Maya", 4]], note: "הכפופים של Gil: Maya." },
+  { t: "איטרציה 4", rows: [], note: "אין כפופים ל-Maya, כלומר לא נוספו שורות ← הרקורסיה נעצרת. התוצאה היא איחוד כל השלבים." }
+];
+const RecTrace = () => {
+  const [i, setI] = useState(0);
+  const all = REC_STEPS.slice(0, i + 1).flatMap((s) => s.rows);
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Workflow, title: "WITH RECURSIVE: מעקב אחרי תרשים ארגוני" }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "org.sql", code: `WITH RECURSIVE org AS (
+  SELECT id, name, 1 AS level FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.id, e.name, o.level + 1
+  FROM employees e JOIN org o ON e.manager_id = o.id
+)
+SELECT name, level FROM org;` }), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5" }, REC_STEPS.map((s, k) => /* @__PURE__ */ React.createElement(SegButton, { key: k, active: i === k, onClick: () => setI(k) }, s.t))), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3 items-start" }, /* @__PURE__ */ React.createElement(SqlTable, { name: "employees", t: sqT(["id", "name", "manager_id"], EMP) }), /* @__PURE__ */ React.createElement(SqlTable, { name: `org אחרי ${REC_STEPS[i].t}`, t: sqT(["name", "level"], all) })), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg bg-[var(--accent-soft)] px-3 py-2 text-[13.5px] leading-relaxed" }, rt(REC_STEPS[i].note)));
+};
+const W4T_PAGES = [
+  { id: "sq-order", label: "סדר ההרצה" },
+  { id: "sq-join", label: "JOIN וסינון" },
+  { id: "sq-agg", label: "קיבוץ ואגרגציה" },
+  { id: "sq-sub", label: "שאילתות מקוננות" },
+  { id: "sq-cte", label: "CTE ורקורסיה" },
+  { id: "sq-dml", label: "שינוי נתונים" },
+  { id: "sq-ex", label: "תרגול מסכם" }
+];
+const W4TutorialSummary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 5 · SQL",
+    title: "SQL בפועל על בסיס Northwind",
+    subtitle: "התרגול עובר על שאילתות מהפשוטות עד רקורסיה, עם דגש על הסדר שבו המסד מריץ אותן, ועל הטעויות הנפוצות.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "green" }, /* @__PURE__ */ React.createElement(Terminal, { size: 12 }), " מסוף מדומה")],
+    goals: [rt("להבין את סדר ההרצה FROM עד LIMIT."), rt("לכתוב JOIN, GROUP BY ו-HAVING נכון."), rt("להבדיל בין IN, ANY, ALL ו-EXISTS."), rt("לקרוא ולכתוב CTE ו-WITH RECURSIVE.")],
+    toc: W4T_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "sq-order", title: "סדר ההרצה של שאילתה", icon: ListChecks, slides: [2, 6] }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5 items-center", dir: "ltr" }, ["FROM", "JOIN", "WHERE", "GROUP BY", "HAVING", "SELECT", "ORDER BY", "LIMIT"].map((s, i, a) => /* @__PURE__ */ React.createElement(React.Fragment, { key: s }, /* @__PURE__ */ React.createElement("span", { className: "mono px-2.5 py-1 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] text-[13px] font-bold" }, s), i < a.length - 1 && /* @__PURE__ */ React.createElement(ChevronRight, { size: 14, className: "text-[var(--muted)]" })))), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "התוצאה המעשית" }, rt("כינוי (alias) שהגדרתם ב-SELECT עדיין לא קיים ב-WHERE, כי SELECT רץ אחרי. לכן WHERE price*2 > 10 נכון, אבל WHERE double_price > 10 נכשל. בכל זאת אפשר להשתמש בכינוי ב-ORDER BY.")), /* @__PURE__ */ React.createElement(RP, null, "ב-JOIN טבעי (NATURAL JOIN) המסד מחבר לפי כל העמודות ששמן זהה. זה מסוכן: אם מישהו מוסיף עמודה בשם זהה, התוצאה משתנה בשקט. עדיף ON מפורש.")), /* @__PURE__ */ React.createElement(Section, { id: "sq-join", title: "JOIN, סינון ודפוסים", icon: Link2, slides: [7, 16] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "filters.sql", code: `SELECT * FROM customers
+WHERE country IN ('Germany', 'France')
+  AND region IS NOT NULL;
+
+SELECT * FROM orders
+WHERE orderdate BETWEEN '1996-07-01' AND '1996-07-31';
+
+SELECT * FROM customers
+WHERE companyname SIMILAR TO '(A|B)%';` }), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: Search, title: "LIKE ו-SIMILAR TO", tone: "accent" }, rt("% = כל מחרוזת, _ = תו אחד. ב-SIMILAR TO אפשר גם לבחור בין חלופות עם | וקבוצות עם סוגריים.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Filter, title: "DISTINCT", tone: "violet" }, rt("מסיר שורות כפולות בתוצאה. SELECT DISTINCT country FROM customers מחזיר כל מדינה פעם אחת.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: AlertTriangle, title: "NULL", tone: "red" }, rt("השוואה עם NULL נבדקת תמיד ב-IS NULL או IS NOT NULL. = NULL לא מחזיר כלום.")))), /* @__PURE__ */ React.createElement(TerminalSession, { title: "psql — northwind", db: "northwind", steps: NW_STEPS.slice(0, 1), intro: "-- INNER JOIN" })), /* @__PURE__ */ React.createElement(Section, { id: "sq-agg", title: "קיבוץ, אגרגציה ו-HAVING", icon: Hash, slides: [17, 25] }, /* @__PURE__ */ React.createElement(RP, null, "פונקציות האגרגציה: COUNT, SUM, AVG, MIN, MAX. כל עמודה ב-SELECT שאינה בתוך אגרגציה חייבת להופיע ב-GROUP BY."), /* @__PURE__ */ React.createElement(TerminalSession, { title: "psql — northwind", db: "northwind", steps: NW_STEPS.slice(1, 3), intro: "-- LEFT JOIN + GROUP BY + HAVING" }), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "WHERE" }, rt("מסנן שורות לפני הקיבוץ. לא יכול להכיל אגרגציה.")), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "HAVING" }, rt("מסנן קבוצות אחרי הקיבוץ. יכול להכיל אגרגציה."))), /* @__PURE__ */ React.createElement(QuickCheck, { q: "איזו שאילתה לא חוקית?", options: ["SELECT country, COUNT(*) FROM customers GROUP BY country", "SELECT country, COUNT(*) FROM customers WHERE COUNT(*) > 1 GROUP BY country", "SELECT country FROM customers GROUP BY country HAVING COUNT(*) > 1", "SELECT COUNT(*) FROM customers"], correct: 1, explain: "אגרגציה ב-WHERE אסורה כי WHERE רץ לפני הקיבוץ. התנאי שייך ל-HAVING." })), /* @__PURE__ */ React.createElement(Section, { id: "sq-sub", title: "שאילתות מקוננות", icon: Layers, slides: [26, 33] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["> ANY (תת-שאילתה)", "גדול מלפחות אחד מהערכים"], ["> ALL (תת-שאילתה)", "גדול מכל הערכים (כלומר מהמקסימום)"], ["IN (תת-שאילתה)", "שווה לאחד הערכים"], ["EXISTS (תת-שאילתה)", "התת-שאילתה מחזירה לפחות שורה אחת, ללא קשר לתוכן"], ["תת-שאילתה מתואמת", "מתייחסת לשורה הנוכחית בחיצונית, ורצה מחדש לכל שורה"]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[190px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono font-bold" }, a), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(TerminalSession, { title: "psql — northwind", db: "northwind", steps: NW_STEPS.slice(3), intro: "-- subqueries" }), /* @__PURE__ */ React.createElement(RC, { tone: "violet", title: "דוגמה: לפחות 3 צבעים (Self-Join)" }, rt("כדי למצוא מוצרים עם לפחות שלושה צבעים מצרפים את הטבלה לעצמה שלוש פעמים עם תנאי שהצבעים שונים זה מזה, או משתמשים ב-GROUP BY ו-HAVING COUNT(DISTINCT color) >= 3."))), /* @__PURE__ */ React.createElement(Section, { id: "sq-cte", title: "CTE ורקורסיה", icon: Workflow, slides: [34, 41] }, /* @__PURE__ */ React.createElement(RP, null, "CTE הוא 'שאילתה עם שם' שמגדירים בהתחלה עם WITH ואפשר להשתמש בה כמו בטבלה. הוא מקל על קריאה ומחליף תת-שאילתות מקוננות עמוקות. אפשר להגדיר כמה CTE ולהפנות מאחד לשני."), /* @__PURE__ */ React.createElement(CodeWindow, { title: "cte.sql", code: `WITH regional_sales AS (
+  SELECT region, SUM(amount) AS total
+  FROM orders GROUP BY region
+), top_regions AS (
+  SELECT region FROM regional_sales
+  WHERE total > (SELECT SUM(total) / 10 FROM regional_sales)
+)
+SELECT region FROM top_regions;` }), /* @__PURE__ */ React.createElement(RecTrace, null), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "חייבים תנאי עצירה" }, rt("אם החלק הרקורסיבי תמיד מוצא שורות חדשות (מעגל בנתונים), השאילתה לא נגמרת. בדרך כלל התנאי הוא שהקשר נגמר, וכאן עצרנו כי ל-Maya אין כפופים."))), /* @__PURE__ */ React.createElement(Section, { id: "sq-dml", title: "INSERT, UPDATE, DELETE", icon: Wrench, slides: [42, 43] }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "dml.sql", code: `INSERT INTO customers (customerid, companyname) VALUES ('NEWCO', 'New Co');
+
+UPDATE orders SET orderdate = '1996-07-10' WHERE orderid = 10248;
+
+DELETE FROM orders WHERE customerid = 'ALFKI';` }), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "בלי WHERE" }, rt("UPDATE או DELETE בלי WHERE משנים או מוחקים את כל הטבלה. בדקו קודם עם SELECT באותו תנאי."))), /* @__PURE__ */ React.createElement(Section, { id: "sq-ex", title: "תרגול מסכם", icon: Target, slides: [1, 43] }, /* @__PURE__ */ React.createElement(QuickCheck, { q: "לקוחות בלי הזמנות, ורוצים שיופיעו גם עם 0. מה מתאים?", options: ["INNER JOIN עם COUNT(*)", "LEFT JOIN עם COUNT(o.orderid)", "RIGHT JOIN עם COUNT(*)", "CROSS JOIN"], correct: 1, explain: "LEFT JOIN שומר את כל הלקוחות, ו-COUNT(עמודה מהטבלה הימנית) מתעלם מ-NULL ונותן 0." }), /* @__PURE__ */ React.createElement(Reveal, { n: 1, q: "מה ההבדל בין UNION ל-UNION ALL?" }, /* @__PURE__ */ React.createElement(RP, null, "UNION מסיר כפילויות ולכן דורש עבודה נוספת. UNION ALL משאיר הכול, ובשאילתה רקורסיבית משתמשים בו.")), /* @__PURE__ */ React.createElement(Reveal, { n: 2, q: "האם אפשר ORDER BY לפי עמודה שלא נבחרה?" }, /* @__PURE__ */ React.createElement(RP, null, "כן, בשאילתה רגילה. ORDER BY רץ אחרי SELECT אבל עדיין רואה את העמודות של הטבלה. עם DISTINCT זה לא חוקי."))));
+const NfLadder = () => {
+  const [k, setK] = useState(0);
+  const L = [
+    { n: "1NF", q: "האם כל תא מכיל ערך אטומי אחד?", bad: "טלפונים: '050-1, 052-2' בתא אחד, או עמודות חוזרות Phone1, Phone2.", fix: "מפרקים לטבלה נפרדת: שורה לכל טלפון." },
+    { n: "2NF", q: "האם יש תכונה שתלויה רק בחלק מהמפתח?", bad: "מפתח (Student, Course), ו-StudentName תלוי רק ב-Student.", fix: "מוציאים לטבלה נפרדת Students(Student, StudentName)." },
+    { n: "3NF", q: "האם יש תלות של תכונה לא-מפתחית בתכונה לא-מפתחית?", bad: "Employee → Dept, ו-Dept → DeptManager. DeptManager תלוי במפתח דרך Dept.", fix: "מוציאים Departments(Dept, DeptManager)." },
+    { n: "BCNF", q: "האם בכל תלות X → Y הצד X הוא מפתח על?", bad: "(Student, Course) → Lecturer, אבל Lecturer → Course, ו-Lecturer אינו מפתח.", fix: "מפרקים ל-(Lecturer, Course) ו-(Student, Lecturer). שימו לב: ייתכן אובדן תלות." }
+  ][k];
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Layers, title: "סולם הצורות הנורמליות: שאלה, דוגמה לפגם ותיקון" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5" }, ["1NF", "2NF", "3NF", "BCNF"].map((n, i) => /* @__PURE__ */ React.createElement(SegButton, { key: n, active: k === i, onClick: () => setK(i) }, n))), /* @__PURE__ */ React.createElement("div", { className: "space-y-2 text-[14px]" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2" }, /* @__PURE__ */ React.createElement("b", null, rt("השאלה: ")), rt(L.q)), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--red)] bg-[var(--red-soft)] px-3 py-2" }, /* @__PURE__ */ React.createElement("b", null, rt("הפגם: ")), rt(L.bad)), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--green)] bg-[var(--green-soft)] px-3 py-2" }, /* @__PURE__ */ React.createElement("b", null, rt("התיקון: ")), rt(L.fix))));
+};
+const W5T1_PAGES = [
+  { id: "n1-goal", label: "מטרות ותלויות" },
+  { id: "n1-types", label: "סוגי תלויות" },
+  { id: "n1-ladder", label: "1NF עד BCNF" },
+  { id: "n1-bcnf", label: "דוגמת BCNF" },
+  { id: "n1-sum", label: "טבלת 'ירדני'" },
+  { id: "n1-exam", label: "שאלת טיפת חלב" }
+];
+const W5T1Summary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 6 · נרמול 1",
+    title: "צורות נורמליות: 1NF עד BCNF",
+    subtitle: "איך מזהים באיזו צורה נורמלית הסכמה נמצאת, איזה פגם יש לה, ואיך מתקנים אותו.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "amber" }, rt("שאלה אמיתית ממבחן 2013"))],
+    goals: [rt("להגדיר תלות פונקציונלית ולזהות סוגים שלה."), rt("לבדוק 1NF, 2NF, 3NF ו-BCNF."), rt("לתקן פגם על ידי פירוק."), rt("לפתור שאלת מבחן על סכמת טיפת חלב.")],
+    toc: W5T1_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "n1-goal", title: "למה מנרמלים", icon: Target, slides: [2, 4] }, /* @__PURE__ */ React.createElement(RP, null, "מטרות הנרמול: למנוע כפילות מידע (Redundancy), למנוע חריגות בעדכון, הכנסה ומחיקה, ולשמור על עקביות. הכלי המרכזי הוא תלות פונקציונלית: X → Y אומר שאם שתי שורות מסכימות על X, הן מסכימות על Y."), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "דוגמה" }, rt("ת״ז → שם: לכל אדם יש שם אחד. אבל שם → ת״ז לא נכון, כי שני אנשים יכולים לחלוק שם."))), /* @__PURE__ */ React.createElement(Section, { id: "n1-types", title: "סוגי תלויות במודל", icon: ArrowLeftRight, slides: [5, 7] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-3" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: ChevronLeft, title: "תלות פונקציונלית", tone: "accent" }, rt("A → B: ערך A קובע ערך B יחיד. דוגמה: מספר רכב → יצרן.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: ArrowLeftRight, title: "תלות הדדית 1:1", tone: "green" }, rt("A ↔ B: כל אחד קובע את השני. דוגמה: ת״ז ↔ מספר דרכון.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Shuffle, title: "תלות רבים לרבים", tone: "violet" }, rt("A ↠ B: אין תלות פונקציונלית, יש קשר N:M. דוגמה: סטודנט ↔ קורס.")))), /* @__PURE__ */ React.createElement(Section, { id: "n1-ladder", title: "הצורות הנורמליות צעד אחר צעד", icon: Layers, slides: [8, 18] }, /* @__PURE__ */ React.createElement(NfLadder, null), /* @__PURE__ */ React.createElement(RB, { items: ["1NF: ערכים אטומיים, בלי רשימות בתא ובלי עמודות חוזרות.", "2NF: אין תלות חלקית (תכונה שתלויה בחלק מהמפתח המורכב).", "3NF: אין תלות טרנזיטיבית (תכונה לא-מפתחית תלויה בלא-מפתחית).", "BCNF: בכל תלות לא טריוויאלית, הצד השמאלי הוא מפתח על."] }), /* @__PURE__ */ React.createElement(QuickCheck, { q: "לטבלה יש מפתח בודד (עמודה אחת). איזו צורה אי אפשר להפר?", options: ["1NF", "2NF", "3NF", "BCNF"], correct: 1, explain: "תלות חלקית דורשת מפתח מורכב. אם המפתח עמודה אחת, אין 'חלק ממנו', ולכן 2NF מתקיים אוטומטית." })), /* @__PURE__ */ React.createElement(Section, { id: "n1-bcnf", title: "דוגמה: סטודנט, קורס, מרצה", icon: Users, slides: [19, 20] }, /* @__PURE__ */ React.createElement(RP, null, "הטבלה (Student, Course, Lecturer) עם התלויות: (Student, Course) → Lecturer, ו-Lecturer → Course (כל מרצה מלמד קורס אחד). המפתח הוא (Student, Course) או (Student, Lecturer). הטבלה ב-3NF כי Course הוא חלק ממפתח, אבל לא ב-BCNF כי Lecturer אינו מפתח על."), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "הפגם" }, rt("אם מרצה מחליף קורס, צריך לעדכן שורה לכל סטודנט שלו. ואי אפשר לרשום מרצה חדש לפני שיש לו סטודנט.")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "התיקון" }, rt("(Lecturer, Course) ו-(Student, Lecturer). המחיר: התלות (Student, Course) → Lecturer כבר לא נבדקת בטבלה אחת."))), /* @__PURE__ */ React.createElement(Section, { id: "n1-sum", title: "טבלת הסיכום: מה לשאול ואיך לתקן", icon: ListChecks, slides: [21, 22] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-[70px_1fr_1fr] px-3 py-2 bg-[var(--surface-3)] font-bold gap-2" }, /* @__PURE__ */ React.createElement("span", null, rt("צורה")), /* @__PURE__ */ React.createElement("span", null, rt("מה לבדוק")), /* @__PURE__ */ React.createElement("span", null, rt("איך מתקנים"))), [["1NF", "יש רשימה או עמודה חוזרת?", "טבלה נפרדת לערכים החוזרים"], ["2NF", "תלות בחלק ממפתח?", "טבלה נפרדת לחלק המפתח ולתלוי בו"], ["3NF", "תלות בין תכונות לא-מפתחיות?", "טבלה נפרדת לתלות"], ["BCNF", "צד שמאל שאינו מפתח על?", "פירוק לפי התלות, ייתכן אובדן תלות"]].map(([a, b, c], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[70px_1fr_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", null, a), /* @__PURE__ */ React.createElement("span", null, rt(b)), /* @__PURE__ */ React.createElement("span", null, rt(c)))))), /* @__PURE__ */ React.createElement(Section, { id: "n1-exam", title: "שאלת מבחן: טיפת חלב (מועד ב׳ 2013)", icon: GraduationCap, slides: [22, 23] }, /* @__PURE__ */ React.createElement(RP, null, "הסכמה כוללת שמונה רלציות על תינוקות, הורים, בתים, רופאים, טיפולים ומעקב גדילה. לכל טענה, קבעו איזו צורה נורמלית מופרת:"), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement(Reveal, { n: 1, q: "רוצים לספור כמה בתים יש בכל רחוב, והסכמה שומרת מספר בתים ורחוב בנפרד מהעיר." }, /* @__PURE__ */ React.createElement(RP, null, "תלות טרנזיטיבית של תכונה לא-מפתחית בלא-מפתחית ← מפר 3NF.")), /* @__PURE__ */ React.createElement(Reveal, { n: 2, q: "רשימת הורים של תינוק שמורה בתא אחד." }, /* @__PURE__ */ React.createElement(RP, null, "ערך לא אטומי ← מפר 1NF.")), /* @__PURE__ */ React.createElement(Reveal, { n: 3, q: "במעקב גדילה, מספר הכלים נשמר ותלוי רק בחלק מהמפתח." }, /* @__PURE__ */ React.createElement(RP, null, "תלות חלקית ← מפר 2NF.")), /* @__PURE__ */ React.createElement(Reveal, { n: 4, q: "אלרגיות של הורים נשמרות בטבלת התינוק." }, /* @__PURE__ */ React.createElement(RP, null, "חוזר על ערכים של הורה לכל ילדיו, ויש גם רשימה ← 1NF ו-3NF.")), /* @__PURE__ */ React.createElement(Reveal, { n: 5, q: "רופא ← טיפול, אבל הטיפול נקבע על ידי רופא בלבד, והמפתח הוא (תינוק, רופא)." }, /* @__PURE__ */ React.createElement(RP, null, "צד שמאל בתלות אינו מפתח על ← מפר BCNF (ולא 3NF אם הטיפול הוא חלק ממפתח).")))));
+const T7_R = nfParseAttrs("ABCDEG");
+const T7_F = nfParseF("AE->G; CE->BDG; C->AG; BG->E");
+const T7Lab = () => {
+  const [x, setX] = useState("CE");
+  const X = nfParseAttrs(x);
+  const trace = [];
+  const cl2 = nfClosure(X, T7_F, trace);
+  const keys = nfKeys(T7_R, T7_F);
+  const log = [];
+  const G = nfMinCover(T7_F, log);
+  const S = nf3NF(T7_R, T7_F);
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Calculator, title: "השאלה מהמבחן, מחושבת: R=(A,B,C,D,E,G)" }, /* @__PURE__ */ React.createElement("div", { className: "text-[13.5px]" }, rt("התלויות: "), /* @__PURE__ */ React.createElement(FdList, { F: T7_F })), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 flex-wrap" }, /* @__PURE__ */ React.createElement("span", { className: "text-[13.5px]" }, rt("סגור של:")), /* @__PURE__ */ React.createElement("input", { dir: "ltr", value: x, onChange: (e) => setX(e.target.value.toUpperCase()), className: "focus-ring mono w-28 rounded-lg border border-[var(--line-2)] bg-[var(--surface)] px-2 py-1", "aria-label": "attribute set" }), /* @__PURE__ */ React.createElement("span", { className: "mono text-[13px]", dir: "ltr" }, "{" + X.join("") + "}⁺ = {" + cl2.join("") + "}")), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-[var(--muted)]" }, rt("נסו CE, BC, AE, C, BG. מפתח קביל הוא קבוצה מינימלית שהסגור שלה הוא כל R.")), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[13.5px]" }, /* @__PURE__ */ React.createElement("b", null, rt("כיסוי קנוני: ")), /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, "{" + G.map(nfFdStr).join(", ") + "}")), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-[13.5px]" }, /* @__PURE__ */ React.createElement("b", null, rt("מפתחות קבילים: ")), /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, keys.keys.map(nfStr).join(", ")))), /* @__PURE__ */ React.createElement("div", { className: "rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2 text-[13.5px]" }, /* @__PURE__ */ React.createElement("b", null, rt("פירוק ל-3NF: ")), /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, S.parts.map((p) => "(" + p.join(",") + ")").join("  "))), /* @__PURE__ */ React.createElement("ol", { className: "space-y-1 list-none p-0 m-0" }, S.steps.map((t, i) => /* @__PURE__ */ React.createElement("li", { key: i, className: "text-[13px] flex gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-5 h-5 rounded-full bg-[var(--surface-3)] text-xs font-bold shrink-0" }, i + 1), /* @__PURE__ */ React.createElement("span", null, rt(t))))));
+};
+const W5T2_PAGES = [
+  { id: "n2-remind", label: "תזכורת" },
+  { id: "n2-cover", label: "כיסוי קנוני" },
+  { id: "n2-keys", label: "מפתחות קבילים" },
+  { id: "n2-3nf", label: "פירוק ל-3NF" },
+  { id: "n2-bcnf", label: "פירוק ל-BCNF" },
+  { id: "n2-exam", label: "שאלת מבחן 2014" }
+];
+const W5T2Summary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 7 · נרמול 2",
+    title: "פירוק סכמות: כיסוי קנוני, מפתחות, 3NF ו-BCNF",
+    subtitle: "מהתיאוריה לאלגוריתם: איך לוקחים סכמה ורשימת תלויות, ומגיעים לפירוק נכון, שלב אחרי שלב.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "green" }, /* @__PURE__ */ React.createElement(Calculator, { size: 12 }), " פתרון מחושב")],
+    goals: [rt("לחשב כיסוי קנוני."), rt("למצוא מפתחות קבילים במהירות."), rt("לפרק ל-3NF בשיטת הסינתזה."), rt("לפרק ל-BCNF ולבדוק שימור תלויות.")],
+    toc: W5T2_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "n2-remind", title: "תזכורת: מה נדרש מפירוק טוב", icon: ShieldCheck, slides: [2, 4] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "פירוק ללא אובדן מידע (Lossless)" }, rt("R1 ⋈ ... ⋈ Rn = R. מצרפים בחזרה ומקבלים בדיוק את הטבלה המקורית, בלי שורות מיותרות.")), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "פירוק משמר תלויות" }, rt("כל תלות מקורית נבדקת באחת הטבלאות לבדה, בלי צירוף."))), /* @__PURE__ */ React.createElement(RB, { items: ["תמיד אפשר להגיע ל-3NF עם שתי התכונות יחד.", "ל-BCNF לא תמיד אפשר לשמר תלויות.", "BCNF חזק מ-3NF: מה שב-BCNF הוא גם ב-3NF."] })), /* @__PURE__ */ React.createElement(Section, { id: "n2-cover", title: "אלגוריתם הכיסוי הקנוני", icon: Filter, slides: [5, 8] }, /* @__PURE__ */ React.createElement("ol", { className: "space-y-1.5 list-none p-0 m-0" }, ["מפצלים צד ימין: לכל תלות X → A1A2 כותבים X → A1 ו-X → A2.", "מסירים תכונות מיותרות (Extraneous) מצד שמאל: בודקים אם אפשר להשיג את אותה תוצאה בלעדיהן.", "מסירים תלויות מיותרות: תלות שאפשר להסיק מהשאר.", "מאחדים תלויות עם אותו צד שמאל (אופציונלי)."].map((t, i) => /* @__PURE__ */ React.createElement("li", { key: i, className: "flex gap-2 text-[14px]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-6 h-6 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold shrink-0" }, i + 1), /* @__PURE__ */ React.createElement("span", null, rt(t)))))), /* @__PURE__ */ React.createElement(Section, { id: "n2-keys", title: "מפתחות קבילים בקיצור דרך", icon: KeyRound, slides: [9, 11] }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "טיפ" }, rt("תכונה שלא מופיעה באף צד ימין של תלות חייבת להיות בכל מפתח. התחילו ממנה, חשבו סגור, והוסיפו תכונות רק אם צריך. מפתח קביל הוא מינימלי: אי אפשר להוריד ממנו תכונה."))), /* @__PURE__ */ React.createElement(Section, { id: "n2-3nf", title: "פירוק ל-3NF (סינתזה)", icon: Workflow, slides: [12, 14] }, /* @__PURE__ */ React.createElement("ol", { className: "space-y-1.5 list-none p-0 m-0" }, ["מחשבים כיסוי קנוני.", "לכל תלות בכיסוי יוצרים סכמה (צד שמאל וצד ימין).", "מוחקים סכמות שמוכלות באחרות.", "אם אף סכמה לא מכילה מפתח קביל, מוסיפים סכמה שהיא מפתח קביל."].map((t, i) => /* @__PURE__ */ React.createElement("li", { key: i, className: "flex gap-2 text-[14px]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-6 h-6 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-xs font-bold shrink-0" }, i + 1), /* @__PURE__ */ React.createElement("span", null, rt(t))))), /* @__PURE__ */ React.createElement(RP, null, "התוצאה תמיד ללא אובדן מידע, משמרת תלויות, וב-3NF.")), /* @__PURE__ */ React.createElement(Section, { id: "n2-bcnf", title: "פירוק ל-BCNF", icon: Layers, slides: [15, 15] }, /* @__PURE__ */ React.createElement(RP, null, "כל עוד יש תלות X → Y שמפרה BCNF (X אינו מפתח על), מפצלים את R ל-(X ∪ Y) ול-(R − (Y − X)), ומטילים את התלויות על כל חלק. חוזרים על התהליך עד שהכול ב-BCNF. הפירוק ללא אובדן מידע, אבל התלויות אולי אינן נשמרות."), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "דוגמה ל-3NF שאינו BCNF" }, rt("R(A,B,C,D) עם AB → C, C → D, D → B. המפתחות: AB, AC, AD. התלות D → B מפרה BCNF (D אינו מפתח על), אבל B היא חלק ממפתח ולכן 3NF מתקיים."))), /* @__PURE__ */ React.createElement(Section, { id: "n2-exam", title: "שאלת מבחן 2014 מועד א׳, שאלה 5", icon: GraduationCap, slides: [16, 16] }, /* @__PURE__ */ React.createElement(RP, null, "ניתנה R=(A,B,C,D,E,G) והתלויות AE→G, CE→BDG, C→AG, BG→E. מצאו כיסוי קנוני, מפתחות, ופירוק ל-3NF. המעבדה מחשבת הכול, ואפשר לשחק עם הסגור:"), /* @__PURE__ */ React.createElement(T7Lab, null), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "הפתרון המלא" }, rt("כיסוי קנוני: AE→G, CE→BD, BG→E, C→AG. מפתחות קבילים: CE ו-BC. פירוק ל-3NF: R1(A,E,G), R2(C,E,B,D), R3(B,G,E), R4(C,A,G). הפירוק גם ב-BCNF, כי בכל סכמה הצד השמאלי של כל תלות הוא מפתח על."))));
+const BANK_STEPS = [
+  { cmd: "SELECT * FROM accounts;", out: " id | owner | balance\n----+-------+---------\n  1 | Dana  |     100\n  2 | Avi   |      50\n(2 rows)", note: "המצב ההתחלתי." },
+  { cmd: "BEGIN;\nUPDATE accounts SET balance = balance - 30 WHERE id = 1 AND balance >= 30;\nUPDATE accounts SET balance = balance + 30 WHERE id = 2;", out: "BEGIN\nUPDATE 1\nUPDATE 1", note: "שתי הפקודות בתוך טרנזקציה. התנאי balance >= 30 מונע יתרה שלילית. UPDATE 1 אומר ששורה אחת עודכנה." },
+  { cmd: "ROLLBACK;\nSELECT * FROM accounts;", out: "ROLLBACK\n id | owner | balance\n----+-------+---------\n  1 | Dana  |     100\n  2 | Avi   |      50\n(2 rows)", note: "ROLLBACK מבטל הכול: כאילו לא קרה דבר. כך מבטיחים שהכסף לא נעלם באמצע." },
+  { cmd: "BEGIN;\nUPDATE accounts SET balance = balance - 30 WHERE id = 1 AND balance >= 30;\nUPDATE accounts SET balance = balance + 30 WHERE id = 2;\nCOMMIT;", out: "BEGIN\nUPDATE 1\nUPDATE 1\nCOMMIT", note: "COMMIT הופך את השינויים לקבועים." },
+  { cmd: "SELECT * FROM accounts;", out: " id | owner | balance\n----+-------+---------\n  1 | Dana  |      70\n  2 | Avi   |      80\n(2 rows)", note: "סך הכסף נשמר: 150 לפני ואחרי." }
+];
+const PLSQL_STEPS = [
+  { cmd: "CREATE FUNCTION get_balance(p_id INT) RETURNS NUMERIC AS $$\nDECLARE v NUMERIC;\nBEGIN\n  SELECT balance INTO v FROM accounts WHERE id = p_id;\n  RETURN v;\nEND; $$ LANGUAGE plpgsql;", out: "CREATE FUNCTION", note: "פונקציה מחזירה ערך ומפעילים אותה עם SELECT." },
+  { cmd: "SELECT get_balance(1);", out: " get_balance\n-------------\n         100\n(1 row)", note: "SELECT מפעיל פונקציה." },
+  { cmd: "CREATE PROCEDURE transfer_money(p_from INT, p_to INT, p_amount NUMERIC) AS $$\nBEGIN\n  UPDATE accounts SET balance = balance - p_amount WHERE id = p_from AND balance >= p_amount;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'insufficient funds';\n  END IF;\n  UPDATE accounts SET balance = balance + p_amount WHERE id = p_to;\nEND; $$ LANGUAGE plpgsql;", out: "CREATE PROCEDURE", note: "FOUND נכון אם הפקודה האחרונה השפיעה על שורה. אם לא, זורקים שגיאה, והטרנזקציה מתבטלת." },
+  { cmd: "CALL transfer_money(1, 2, 30);", out: "CALL", note: "פרוצדורה מופעלת עם CALL, ויכולה לבצע COMMIT פנימי." },
+  { cmd: "CALL transfer_money(1, 2, 1000);", out: "ERROR:  insufficient funds\nCONTEXT:  PL/pgSQL function transfer_money(integer,integer,numeric) line 5 at RAISE", note: "אין מספיק כסף ← שגיאה, ושום עדכון לא נשמר." }
+];
+const TRIG_FN = `CREATE FUNCTION log_balance_change() RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO balance_log(account_id, old_balance, new_balance)
+  VALUES (OLD.id, OLD.balance, NEW.balance);
+  RETURN NEW;
+END; $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER balance_trigger
+AFTER UPDATE ON accounts
+FOR EACH ROW
+WHEN (OLD.balance IS DISTINCT FROM NEW.balance)
+EXECUTE FUNCTION log_balance_change();`;
+const W6T_PAGES = [
+  { id: "p-arch", label: "ארכיטקטורה" },
+  { id: "p-tx", label: "טרנזקציות" },
+  { id: "p-plsql", label: "PL/pgSQL" },
+  { id: "p-cursor", label: "לולאות וסמנים" },
+  { id: "p-bank", label: "דוגמת העברה בנקאית" },
+  { id: "p-trig", label: "טריגרים" },
+  { id: "p-compare", label: "פונקציה, פרוצדורה, טריגר" },
+  { id: "p-py", label: "פייתון: psycopg2" }
+];
+const W6TutorialSummary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 8 · תכנות בצד בסיס הנתונים",
+    title: "טרנזקציות, PL/pgSQL ופייתון",
+    subtitle: "איפה שמים את הלוגיקה העסקית, איך מגינים על העברה בנקאית, ואיך מחברים תוכנית פייתון לבסיס הנתונים.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "green" }, /* @__PURE__ */ React.createElement(Terminal, { size: 12 }), " מסוף מדומה")],
+    goals: [rt("להבין ארכיטקטורת שלוש שכבות."), rt("להשתמש ב-BEGIN, COMMIT ו-ROLLBACK."), rt("לכתוב פונקציה, פרוצדורה וטריגר ב-PL/pgSQL."), rt("להתחבר ממחברת פייתון עם psycopg2.")],
+    toc: W6T_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "p-arch", title: "ארכיטקטורת לקוח-שרת ושלוש שכבות", icon: Server, slides: [2, 7] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-3" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: Eye, title: "שכבת הצגה", tone: "accent" }, rt("הממשק שהמשתמש רואה: דפדפן, אפליקציה.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Cpu, title: "שכבת לוגיקה", tone: "violet" }, rt("חוקי העסק: האם מותר להעביר כסף, מה החישוב.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Database, title: "שכבת נתונים", tone: "green" }, rt("בסיס הנתונים ששומר ומבטיח עקביות."))), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "איפה כותבים את הלוגיקה?" }, rt("בצד האפליקציה: קל לפתח ולבדוק, אבל כל אפליקציה חייבת לממש את החוקים. בצד בסיס הנתונים (פונקציות, טריגרים): החוקים נאכפים תמיד, פחות תעבורה ברשת, אבל קשה יותר לתחזק ולנפות שגיאות."))), /* @__PURE__ */ React.createElement(Section, { id: "p-tx", title: "טרנזקציות", icon: Lock, slides: [8, 14] }, /* @__PURE__ */ React.createElement(RP, null, "טרנזקציה היא קבוצת פעולות שמתבצעות כיחידה אחת: או הכול או כלום. ב-pgAdmin, ברירת המחדל היא auto-commit: כל פקודה נשמרת מיד. כדי לקבץ, פותחים BEGIN וסוגרים ב-COMMIT (שמירה) או ROLLBACK (ביטול)."), /* @__PURE__ */ React.createElement(TerminalSession, { title: "psql — bank", db: "bank", steps: BANK_STEPS, intro: "-- transfer 30 from Dana to Avi" })), /* @__PURE__ */ React.createElement(Section, { id: "p-plsql", title: "PL/pgSQL: הבסיס", icon: Code2, slides: [15, 26] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "block.sql", code: `DO $$
+DECLARE
+  v_count INT;
+  v_row   accounts%ROWTYPE;   -- a whole row
+  v_name  accounts.owner%TYPE; -- same type as the column
+BEGIN
+  SELECT count(*) INTO v_count FROM accounts;
+  RAISE NOTICE 'accounts: %', v_count;
+END $$;` }), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: Info, title: "FOUND", tone: "accent" }, rt("משתנה בוליאני: האם הפקודה האחרונה (SELECT INTO, UPDATE...) השפיעה על שורה. אבל SELECT count(*) מחזיר תמיד שורה אחת, ולכן FOUND תמיד true.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Hash, title: "%TYPE ו-%ROWTYPE", tone: "violet" }, rt("מגדירים משתנה לפי עמודה או שורה בטבלה, כדי שהקוד לא יישבר כשהסכמה משתנה."))))), /* @__PURE__ */ React.createElement(Section, { id: "p-cursor", title: "לולאות וסמנים (Cursors)", icon: Workflow, slides: [27, 33] }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "cursor.sql", code: `CREATE PROCEDURE purge_log() AS $$
+DECLARE
+  cur CURSOR FOR SELECT id FROM balance_log WHERE created < now() - interval '30 days';
+  r RECORD;
+BEGIN
+  OPEN cur;
+  LOOP
+    FETCH cur INTO r;
+    EXIT WHEN NOT FOUND;
+    DELETE FROM balance_log WHERE id = r.id;
+  END LOOP;
+  CLOSE cur;
+END; $$ LANGUAGE plpgsql;` }), /* @__PURE__ */ React.createElement(RP, null, "סמן (Cursor) מאפשר לעבור על תוצאת שאילתה שורה אחר שורה: OPEN פותח, FETCH מביא שורה ומעדכן את FOUND, ו-CLOSE סוגר. לרוב קל יותר: FOR r IN SELECT ... LOOP.")), /* @__PURE__ */ React.createElement(Section, { id: "p-bank", title: "דוגמה מלאה: העברה בנקאית", icon: ArrowLeftRight, slides: [34, 43] }, /* @__PURE__ */ React.createElement(TerminalSession, { title: "psql — bank", db: "bank", steps: PLSQL_STEPS, intro: "-- functions and procedures" }), /* @__PURE__ */ React.createElement(QuickCheck, { q: "איך מפעילים פרוצדורה?", options: ["SELECT transfer_money(...)", "CALL transfer_money(...)", "RUN transfer_money(...)", "EXECUTE FUNCTION transfer_money(...)"], correct: 1, explain: "פרוצדורה מופעלת עם CALL. פונקציה מופעלת עם SELECT (או בתוך ביטוי)." })), /* @__PURE__ */ React.createElement(Section, { id: "p-trig", title: "טריגרים (ECA)", icon: Zap, slides: [44, 46] }, /* @__PURE__ */ React.createElement(RP, null, "טריגר פועל לפי מודל אירוע, תנאי, פעולה (ECA): כשקורה אירוע (INSERT/UPDATE/DELETE), אם התנאי מתקיים, מופעלת פונקציה. הוא מוגדר בשני חלקים: פונקציה שמחזירה TRIGGER, והגדרת הטריגר."), /* @__PURE__ */ React.createElement(CodeWindow, { title: "trigger.sql", code: TRIG_FN }), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "תזמון" }, rt("BEFORE: לפני הפעולה, אפשר לשנות את NEW או לבטל. AFTER: אחרי הפעולה. INSTEAD OF: במקום הפעולה, למבטים.")), /* @__PURE__ */ React.createElement(RC, { tone: "violet", title: "רמה" }, rt("FOR EACH ROW: פעם לכל שורה שהושפעה. FOR EACH STATEMENT: פעם לכל פקודה."))), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "מלכודת" }, rt("ב-BEFORE ROW חובה להחזיר NEW (או NULL כדי לבטל את השורה). אם שוכחים, העדכון לא קורה."))), /* @__PURE__ */ React.createElement(Section, { id: "p-compare", title: "פונקציה, פרוצדורה או טריגר", icon: ListChecks, slides: [47, 48] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-[110px_1fr_1fr_1fr] px-3 py-2 bg-[var(--surface-3)] font-bold gap-2" }, /* @__PURE__ */ React.createElement("span", null), /* @__PURE__ */ React.createElement("span", null, rt("פונקציה")), /* @__PURE__ */ React.createElement("span", null, rt("פרוצדורה")), /* @__PURE__ */ React.createElement("span", null, rt("טריגר"))), [["הפעלה", "SELECT", "CALL", "אוטומטית על אירוע"], ["ערך מוחזר", "כן", "לא (או OUT)", "TRIGGER"], ["COMMIT פנימי", "לא", "כן", "לא"], ["שימוש", "חישוב", "תהליך עסקי", "אכיפה ורישום"]].map(([a, b, c, d], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[110px_1fr_1fr_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", null, rt(a)), /* @__PURE__ */ React.createElement("span", null, rt(b)), /* @__PURE__ */ React.createElement("span", null, rt(c)), /* @__PURE__ */ React.createElement("span", null, rt(d)))))), /* @__PURE__ */ React.createElement(Section, { id: "p-py", title: "פייתון עם psycopg2", icon: Terminal, slides: [44, 47] }, /* @__PURE__ */ React.createElement(CodeWindow, { title: "app.py", lang: "python", code: `import psycopg2
+
+conn = psycopg2.connect(host="localhost", dbname="bank", user="app", password="...")
+cur = conn.cursor()
+
+cur.execute("SELECT balance FROM accounts WHERE id = %s", (1,))
+print(cur.fetchone())   # (100,)
+
+cur.execute("CALL transfer_money(%s, %s, %s)", (1, 2, 30))
+conn.commit()           # nothing is saved without commit
+
+cur.close(); conn.close()` }), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "חשוב" }, rt("מעבירים פרמטרים עם %s ו-tuple, ולא בהדבקת מחרוזות. זה מגן מפני SQL Injection. ו-fetchone מחזיר tuple, גם כשיש עמודה אחת."))));
+const OptCalc = () => {
+  const [BR, setBR] = useState(70);
+  const [BS, setBS] = useState(50);
+  const [B, setB] = useState(4);
+  const f = Math.max(1, B - 2);
+  const sOut = BS + cl(BS / f) * BR;
+  const rOut = BR + cl(BR / f) * BS;
+  const small = Math.min(BR, BS);
+  const ghj = 3 * (BR + BS);
+  const ok = B > Math.sqrt(small);
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Calculator, title: "מחשבון עלות: BNLJ מול Grace Hash (תרגילים 2 ו-3)" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-R", v: BR, set: setBR }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-S", v: BS, set: setBS }), /* @__PURE__ */ React.createElement(NumIn, { label: "זיכרון B", v: B, set: setB, min: 3, max: 1e5 })), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(Stat, { k: "BNLJ עם S בחוץ", v: fmtN(sOut), tone: sOut <= rOut ? "green" : void 0 }), /* @__PURE__ */ React.createElement(Stat, { k: "BNLJ עם R בחוץ", v: fmtN(rOut), tone: rOut < sOut ? "green" : void 0 }), /* @__PURE__ */ React.createElement(Stat, { k: "Grace Hash: 3(B_R+B_S)", v: ok ? fmtN(ghj) : "הזיכרון קטן מדי", tone: ok ? "green" : "red" })), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-[var(--muted)]" }, rt("ברירת המחדל היא תרגיל 2: S=50, R=70, B=4 נותן 1,800 עם S בחוץ. בתרגיל 3 (S=56, R=102, B=10) נכנסת Grace Hash: 474 I/Os.")));
+};
+const W7T_PAGES = [
+  { id: "o-tree", label: "עץ השאילתה (S1-S5)" },
+  { id: "o-ex", label: "דוגמה: מורים ומחלקות" },
+  { id: "o-cost", label: "חישובי עלות" },
+  { id: "o-mem", label: "זיכרון וגדלים" },
+  { id: "o-prog", label: "שאילתה בפייתון" },
+  { id: "o-time", label: "תקציב I/O" }
+];
+const W7TutorialSummary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "תרגול 9 · אופטימיזציה של שאילתות",
+    title: "בניית עץ אופטימלי וחישובי עלות",
+    subtitle: "מתרגלים את חמשת צעדי האופטימיזציה על עץ השאילתה, ופותרים תרגילי עלות I/O לאלגוריתמי Join.",
+    meta: [/* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " תרגול"), /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "green" }, /* @__PURE__ */ React.createElement(Calculator, { size: 12 }), " מחשבון")],
+    goals: [rt("לבנות עץ שאילתה ולשפר אותו בחמישה צעדים."), rt("לחשב עלות INLJ, BNLJ ו-Grace Hash."), rt("להעריך גדלי טבלאות בבלוקים."), rt("לקבוע אם זיכרון מספיק לתקציב I/O נתון.")],
+    toc: W7T_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "o-tree", title: "חמשת צעדי האופטימיזציה", icon: Workflow, slides: [2, 8] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["S1", "בונים עץ התחלתי: π למעלה, אחריו σ עם כל התנאים, ומתחת × בין כל הטבלאות."], ["S2", "מפצלים תנאי AND לכמה σ ודוחפים כל σ למטה, קרוב לטבלה שהיא מתייחסת אליה."], ["S3", "מסדרים את העלים כך שהטבלה הקטנה ביותר (אחרי הסינון) תהיה ראשונה."], ["S4", "מחליפים × ו-σ של תנאי חיבור ב-⋈."], ["S5", "דוחפים π למטה ומוותרים על עמודות שלא נחוצות בהמשך."]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[50px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", { className: "mono" }, a), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "העיקרון" }, rt("סינון והטלה מוקדם, Join מאוחר. ככל שתוצאות הביניים קטנות יותר, יש פחות I/O."))), /* @__PURE__ */ React.createElement(Section, { id: "o-ex", title: "דוגמה: מורים, מחלקות וראשי מחלקה", icon: Users, slides: [3, 12] }, /* @__PURE__ */ React.createElement(RP, null, "שאילתה על Teachers, Departments ו-Heads_Of_Departments שמחזירה בסוף 700 שורות. בעץ ההתחלתי מבצעים מכפלה של שלוש הטבלאות, מה שנותן מיליארדי שורות ביניים. אחרי S2 כל סינון נדחף לעלה שלו, אחרי S3 מתחילים מהטבלה הקטנה, ואחרי S4 כל מכפלה עם תנאי חיבור הופכת ל-Join."), /* @__PURE__ */ React.createElement(QuickCheck, { q: "מה מקטין הכי הרבה את גודל תוצאות הביניים?", options: ["הטלה (π) כבר בהתחלה", "דחיפת סינון σ לעלים", "מיון לפני Join", "שינוי סדר העמודות"], correct: 1, explain: "סינון מקטין את מספר השורות. הטלה מקטינה רק את רוחב השורה. לכן דוחפים קודם σ ואז π." })), /* @__PURE__ */ React.createElement(Section, { id: "o-cost", title: "חישובי עלות", icon: Calculator, slides: [13, 22] }, /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement(Reveal, { n: 1, q: "INLJ עם אינדקס Hash לא מקובץ: Bs=50 בלוקים, Ts=50,000 רשומות, מספר התאמות ממוצע 3.5. מה העלות?" }, /* @__PURE__ */ React.createElement(RP, null, "B_S + (1.2 + 3.5) × T_S = 50 + 4.7 × 50,000 = 235,050 I/Os.")), /* @__PURE__ */ React.createElement(Reveal, { n: 2, q: "BNLJ: S=50 בלוקים, R=70, זיכרון 4 בלוקים. איזו טבלה בחוץ ומה העלות?" }, /* @__PURE__ */ React.createElement(RP, null, "S בחוץ: 50 + ⌈50/2⌉ × 70 = 50 + 25 × 70 = 1,800. R בחוץ: 70 + 35 × 50 = 1,820. לכן S בחוץ, 1,800 I/Os.")), /* @__PURE__ */ React.createElement(Reveal, { n: 3, q: "Grace Hash: S=56, R=102, B=10. מה העלות והאם הזיכרון מספיק?" }, /* @__PURE__ */ React.createElement(RP, null, "3 × (56 + 102) = 474 I/Os. התנאי: B > √56 ≈ 7.48, ו-10 גדול מזה, ולכן מחיצות S נכנסות לזיכרון."))), /* @__PURE__ */ React.createElement(OptCalc, null)), /* @__PURE__ */ React.createElement(Section, { id: "o-mem", title: "הערכת גדלים בבלוקים", icon: HardDrive, slides: [23, 24] }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "דוגמה (תרגיל 4)" }, rt("טבלה עם 800,000 רשומות ו-2 שדות של 10 ביטים: 20 ביטים לרשומה, וגודל בלוק 500 ביטים, לכן 800,000 × 20 / 500 = 32,000 בלוקים. טבלה עם 5,000 רשומות ו-3 שדות: 5,000 × 30 / 500 = 300 בלוקים. מבקשים את הכול בזיכרון, ולכן 32,000 + 300 = 32,300 בלוקים.")), /* @__PURE__ */ React.createElement(RP, null, "כלל: מספר בלוקים = ⌈רשומות / רשומות-בבלוק⌉, ורשומות-בבלוק = ⌊גודל בלוק / גודל רשומה⌋.")), /* @__PURE__ */ React.createElement(Section, { id: "o-prog", title: "שאילתה בפייתון ועץ שאילתה", icon: Code2, slides: [25, 27] }, /* @__PURE__ */ React.createElement(RP, null, "בתרגיל עם User, Skill ו-User_Skills כותבים את השאילתה בפייתון (לולאות מקוננות), ואז מציירים את עץ ההרצה. בגרסה הנאיבית הסיבוכיות היא 10¹², כי יש לולאה על כל שלוש הטבלאות. אחרי אופטימיזציה, העלים התחתונים הם Skill ו-User_Skills (הקטנות אחרי סינון), ו-User מצטרף אחרון."), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "הלקח" }, rt("אותו עיקרון: מסננים קודם ומחברים טבלאות קטנות לפני הגדולה. זה נכון גם בקוד שכתבתם בעצמכם, לא רק בבסיס נתונים."))), /* @__PURE__ */ React.createElement(Section, { id: "o-time", title: "תקציב I/O ופרויקט זמן", icon: Cpu, slides: [28, 30] }, /* @__PURE__ */ React.createElement(RP, null, "תרגיל 7: שני Join ברצף. גדלי הטבלאות בבלוקים (בלוק של 500 בתים, שדה של 10 בתים): 200 (courses), 48,000 (grades) ו-900 (תוצאת הביניים עם students). התקציב: שעה אחת עם 10 מילישניות ל-I/O, כלומר 360,000 I/Os. ב-Join הראשון Grace Hash עולה (200+48,000)×3 = 144,600 וצריך ⌈√200⌉ = 15 בלוקים. ב-Join השני Grace Hash עולה 3×(900+48,000) = 146,700 וצריך ⌈√900⌉ = 30 בלוקים. BNLJ בתקציב הזה דורש 31 בלוקים ב-Join הראשון ו-227 בשני, כלומר יותר. לכן צריך לפחות 30 בלוקים פנויים (תשובה ב׳)."), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "תרגיל 8" }, rt("issues ו-articles: 21,522 I/Os × 1 מילישנייה לבלוק = 21.522 שניות.")), /* @__PURE__ */ React.createElement(QuickCheck, { q: "עלות 360,000 I/Os, וכל I/O לוקח 10 מילישניות. כמה זמן זה?", options: ["36 שניות", "1 שעה", "10 שעות", "6 דקות"], correct: 1, explain: "360,000 × 0.01 = 3,600 שניות = שעה." })));
+const cl = (x) => Math.ceil(x - 1e-9);
+const sortPasses = (N, M) => {
+  const runs = cl(N / M);
+  let r = runs, p = 0;
+  const f = Math.max(2, M - 1);
+  while (r > 1) {
+    r = cl(r / f);
+    p++;
+  }
+  return { runs, merges: p, passes: 1 + p, cost: 2 * N * (1 + p), f };
+};
+const JoinLab = () => {
+  const [BR, setBR] = useState(1e3);
+  const [BS, setBS] = useState(6e3);
+  const [M, setM] = useState(51);
+  const small = Math.min(BR, BS), big = Math.max(BR, BS);
+  const f = Math.max(1, M - 2);
+  const bnljSmallOut = small + cl(small / f) * big;
+  const bnljBigOut = big + cl(big / f) * small;
+  const sr = sortPasses(BR, M), ss = sortPasses(BS, M);
+  const smj = sr.cost + ss.cost + BR + BS;
+  const ghj = 3 * (BR + BS);
+  const ghjOk = M > Math.sqrt(small);
+  const rows = [
+    { n: "BNLJ, הטבלה הקטנה בחוץ", v: bnljSmallOut, d: "B_out + ⌈B_out/(M−2)⌉ × B_in" },
+    { n: "BNLJ, הטבלה הגדולה בחוץ", v: bnljBigOut, d: "אותה נוסחה עם התפקידים מוחלפים" },
+    { n: "Sort-Merge Join", v: smj, d: "מיון כל טבלה (2·B·מעברים) + מעבר מיזוג אחד B_R + B_S" },
+    { n: "Grace Hash Join", v: ghj, d: "3 × (B_R + B_S), אם M > √(הקטנה)", warn: !ghjOk }
+  ];
+  const best = Math.min(...rows.filter((r) => !r.warn).map((r) => r.v));
+  const mx = Math.max(...rows.map((r) => r.v));
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Calculator, title: "מחשבון Join: איזה אלגוריתם זול יותר?" }, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] leading-relaxed" }, rt("ברירת המחדל היא הדוגמה מההרצאה: Products ב-1,000 בלוקים, OrderItems ב-6,000 בלוקים, ו-51 בלוקים פנויים בזיכרון (בלי אינדקסים). שנו את המספרים וראו איך הסדר בין השיטות משתנה.")), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-R (Products)", v: BR, set: setBR, max: 1e7, step: 100 }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-S (OrderItems)", v: BS, set: setBS, max: 1e7, step: 100 }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים בזיכרון (M)", v: M, set: setM, min: 3, max: 1e5 })), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, rows.map((r) => /* @__PURE__ */ React.createElement("div", { key: r.n, className: cx("rounded-lg border p-3", r.warn ? "border-[var(--red)] bg-[var(--red-soft)]" : r.v === best ? "border-[var(--green)] bg-[var(--green-soft)]" : "border-[var(--line)] bg-[var(--surface)]") }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-baseline gap-2" }, /* @__PURE__ */ React.createElement("b", { className: "text-[13.5px]" }, rt(r.n)), r.v === best && !r.warn && /* @__PURE__ */ React.createElement(Tag, { tone: "green" }, rt("הזול ביותר")), r.warn && /* @__PURE__ */ React.createElement(Tag, { tone: "red" }, rt("הזיכרון קטן מדי ל-Grace בלי חלוקה רקורסיבית")), /* @__PURE__ */ React.createElement("b", { className: "ms-auto mono", dir: "ltr" }, fmtN(r.v), " I/Os")), /* @__PURE__ */ React.createElement("div", { className: "h-2 rounded-full bg-[var(--line)] overflow-hidden mt-1.5", dir: "ltr" }, /* @__PURE__ */ React.createElement("div", { className: "h-full rounded-full", style: { width: Math.max(1, r.v / mx * 100) + "%", background: r.warn ? "var(--red)" : r.v === best ? "var(--green)" : "var(--accent)" } })), /* @__PURE__ */ React.createElement("div", { className: "text-[12px] text-[var(--muted)] mt-1" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono" }, r.d))))), /* @__PURE__ */ React.createElement("div", { className: "text-[12px] text-[var(--muted)]" }, rt("פרטי SMJ: ל-R יש " + sr.runs + " ריצות ראשוניות ו-" + sr.merges + " מעברי מיזוג; ל-S יש " + ss.runs + " ריצות ו-" + ss.merges + " מעברי מיזוג. הערה: זו הערכה פשוטה (בלי עלות כתיבת הפלט), כמו בהרצאה.")));
+};
+const SortLab = () => {
+  const [N, setN] = useState(2e3);
+  const [M, setM] = useState(4);
+  const s = sortPasses(N, M);
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Layers, title: "מיון חיצוני: כמה מעברים ומה העלות?" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2" }, /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים בקובץ (N)", v: N, set: setN, max: 1e8, step: 100 }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים בזיכרון (B)", v: M, set: setM, min: 3, max: 1e5 })), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-2" }, /* @__PURE__ */ React.createElement(Stat, { k: "ריצות ראשוניות ⌈N/B⌉", v: fmtN(s.runs) }), /* @__PURE__ */ React.createElement(Stat, { k: "גורם מיזוג f = B−1", v: s.f }), /* @__PURE__ */ React.createElement(Stat, { k: "מעברי מיזוג ⌈log_f ריצות⌉", v: s.merges }), /* @__PURE__ */ React.createElement(Stat, { k: "עלות 2N × (1 + מעברי מיזוג)", v: fmtN(s.cost) + " I/Os", tone: "red" })), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-[var(--muted)]" }, rt("ברירת המחדל היא Movie מההרצאה: 100,000 רשומות של 100 בתים בבלוק של 5,000 בתים, כלומר 2,000 בלוקים, חוצץ של 4 בלוקים: 500 ריצות, 6 מעברי מיזוג, ו-28,000 I/Os. כל מעבר קורא וכותב את כל הקובץ.")));
+};
+const GraceLab = () => {
+  const [Bs, setBs] = useState(56);
+  const [Br, setBr] = useState(102);
+  const [B, setB] = useState(10);
+  const small = Math.min(Bs, Br);
+  const ok = B > Math.sqrt(small);
+  return /* @__PURE__ */ React.createElement(LabBox, { icon: Filter, title: "Grace Hash Join: האם הזיכרון מספיק?" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-S", v: Bs, set: setBs }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים ב-R", v: Br, set: setBr }), /* @__PURE__ */ React.createElement(NumIn, { label: "בלוקים בזיכרון (B)", v: B, set: setB, min: 3, max: 1e5 })), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-2" }, /* @__PURE__ */ React.createElement(Stat, { k: "מספר מחיצות (עד B−1)", v: B - 1 }), /* @__PURE__ */ React.createElement(Stat, { k: "תנאי: B > √(הקטנה)", v: B + " > " + Math.sqrt(small).toFixed(2), tone: ok ? "green" : "red" }), /* @__PURE__ */ React.createElement(Stat, { k: "עלות 3 × (B_R + B_S)", v: ok ? fmtN(3 * (Bs + Br)) + " I/Os" : "נדרשת חלוקה רקורסיבית", tone: ok ? "green" : "red" })), /* @__PURE__ */ React.createElement("div", { className: "text-[12.5px] text-[var(--muted)]" }, rt("ברירת המחדל היא התרגיל מתרגול 9 (S=56, R=102, B=10): √56 ≈ 7.48 < 10, ולכן 3 × (56+102) = 474 I/Os, ובשלב ה-Probing מחיצות של S נכנסות לזיכרון.")));
+};
+const ALG_OPTS = ["Nested Loop (BNLJ)", "Index NLJ", "Sort-Merge", "Grace Hash"];
+const ALG_ITEMS = [
+  { t: "תנאי ה-Join הוא R.a != S.b (אי-שוויון), ואין אינדקסים.", a: 0, ex: "Hash ו-Sort-Merge דורשים שוויון. רק BNLJ יודע לבדוק תנאי כללי." },
+  { t: "יש אינדקס מקובץ על שדה ה-Join בטבלה הפנימית, והחיצונית קטנה.", a: 1, ex: "לכל שורה חיצונית מחפשים באינדקס רק את השורות התואמות." },
+  { t: "שתי הטבלאות כבר ממוינות לפי שדה ה-Join, או שהפלט צריך להיות ממוין לפיו.", a: 2, ex: "במיזוג עוברים על כל טבלה פעם אחת: B_R + B_S. אין צורך למיין." },
+  { t: "שוויון, שתי טבלאות גדולות, לא ממוינות, בלי אינדקסים, ויש זיכרון מספיק (B > √הקטנה).", a: 3, ex: "עלות 3(B_R + B_S), בדרך כלל הזולה ביותר במצב כזה." },
+  { t: "אין אינדקסים, תנאי כללי, והטבלה הקטנה נכנסת כולה לזיכרון.", a: 0, ex: "BNLJ עם הקטנה בחוץ: B_R + B_S (קוראים כל טבלה פעם אחת)." }
+];
+const W8L_PAGES = [
+  { id: "r-sel", label: "אלגוריתמים ל-Selection" },
+  { id: "r-conj", label: "תנאי AND ו-OR" },
+  { id: "r-join0", label: "סקירת אלגוריתמי Join" },
+  { id: "r-nlj", label: "Nested Loop ו-Block NLJ" },
+  { id: "r-inlj", label: "Index Nested Loop" },
+  { id: "r-sort", label: "מיון חיצוני" },
+  { id: "r-smj", label: "Sort-Merge Join" },
+  { id: "r-hash", label: "Simple Hash ו-Grace Hash" },
+  { id: "r-rec", label: "חלוקה רקורסיבית ו-Skew" },
+  { id: "r-choose", label: "איך בוחרים אלגוריתם" },
+  { id: "r-other", label: "Projection, קבוצות ואגרגציה" },
+  { id: "r-ex", label: "דוגמאות מלאות" },
+  { id: "r-par", label: "ביצוע מקבילי" },
+  { id: "r-tune", label: "כוונון האופטימייזר" },
+  { id: "r-class", label: "תרגול מסכם" },
+  { id: "r-sum", label: "סיכום" }
+];
+const W8LectureSummary = () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(
+  SummaryHero,
+  {
+    kicker: "הרצאה 10 · נושא 9 חלק ב׳",
+    title: "אלגוריתמים לביצוע פעולות וכוונון האופטימייזר",
+    subtitle: "בהרצאה הקודמת ראינו איך האופטימייזר בונה תוכנית. כאן רואים באילו אלגוריתמים היא מורכבת: איך מבצעים סינון, Join, מיון וקיבוץ, כמה כל אחד עולה ב-I/O, איך בוחרים ביניהם, ומה עושים כשהאופטימייזר טועה.",
+    meta: [
+      /* @__PURE__ */ React.createElement(Tag, { key: "a", tone: "accent" }, /* @__PURE__ */ React.createElement(Presentation, { size: 12 }), " 82 שקפים"),
+      /* @__PURE__ */ React.createElement(Tag, { key: "b", tone: "violet" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 12 }), " מחשבוני עלות"),
+      /* @__PURE__ */ React.createElement(Tag, { key: "c", tone: "amber" }, rt("בבחינה: חישוב עלות Join ומיון, בחירת אלגוריתם"))
+    ],
+    goals: [
+      rt("לבחור אלגוריתם Selection לפי סוג התנאי והאינדקסים."),
+      rt("לחשב עלות I/O של BNLJ, INLJ, Sort-Merge ו-Grace Hash Join."),
+      rt("לחשב עלות מיון חיצוני ולהסביר את התנאי B > √N לשני מעברים."),
+      rt("לבחור את האלגוריתם הזול ביותר בתרחיש נתון."),
+      rt("לאבחן תוכנית ביצוע גרועה: EXPLAIN, ANALYZE וסטטיסטיקות.")
+    ],
+    toc: W8L_PAGES
+  }
+), /* @__PURE__ */ React.createElement(Section, { id: "r-sel", title: "אלגוריתמים לפעולת Selection", icon: Search, slides: [2, 3] }, /* @__PURE__ */ React.createElement(RP, null, "בסוף האופטימיזציה, כל פעולה בתוכנית (Selection, Projection, Join) מבוצעת על ידי אלגוריתם מסוים. האופטימייזר בוחר אלגוריתם לפי מבנה הנתונים, האינדקסים וההערכות על העלות. נתחיל ב-Selection, כלומר אחזור רשומות שעומדות בתנאי."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 lg:grid-cols-3 gap-3" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: ListChecks, title: "חיפוש לינארי", tone: "red" }, rt("סורקים את כל הרשומות. פשוט, תמיד אפשרי, ויקר בטבלאות גדולות.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Search, title: "חיפוש בינארי", tone: "accent" }, rt("על קובץ ממוין לפי שדה התנאי: מחלקים שוב ושוב לשניים.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: KeyRound, title: "אינדקס ראשי / Hash", tone: "green" }, rt("לאחזור רשומה בודדת לפי מפתח: גישה ישירה, לרוב דרך עץ B+.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: ArrowLeftRight, title: "סריקת טווח", tone: "violet" }, rt("לתנאי כמו Dnumber > 5: מאתרים את ההתחלה דרך האינדקס וממשיכים לאורך העלים.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Link2, title: "אינדקס משני", tone: "amber" }, rt("על שדה שאינו המפתח הראשי. לרוב דורש צעד נוסף: קריאת מזהה הרשומה מהאינדקס, ואז גישה לנתון.")))), /* @__PURE__ */ React.createElement(Section, { id: "r-conj", title: "תנאי AND ו-OR בסינון", icon: Filter, slides: [4] }, /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "תנאי AND (Conjunctive)" }, rt("אם אחד התנאים מאפשר חיפוש בינארי או אינדקס, ניגשים בשיטה הזו, ועל כל רשומה שנמצאה בודקים את שאר התנאים. אם יש אינדקס מורכב על כל השדות של תנאי השוויון, משתמשים בו. אם יש כמה אינדקסים משניים: שולפים רשימות מצביעים, חותכים אותן בזיכרון, ורק אז קוראים את הנתונים.")), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "תנאי OR (Disjunctive)" }, rt("קשה לשפר. אפשר לחפש כל תנאי בנפרד ולאחד את הרשימות. אבל אם אחד התנאים דורש סריקה סדרתית, עדיף לבצע סריקה סדרתית אחת ולבדוק בה את כל התנאים."))), /* @__PURE__ */ React.createElement(QuickCheck, { q: "יש אינדקס B+ רק על R.a. האם WHERE R.a = 5 OR R.d = 'COHEN' ינצל אותו?", options: ["כן, תמיד", "לא: לתנאי על d אין אינדקס, ולכן צריך סריקה מלאה בכל מקרה", "כן, אבל רק בחיפוש בינארי", "רק אם R ממוינת לפי d"], correct: 1, explain: "בתנאי OR צריך לאחזר את כל הרשומות שמקיימות לפחות אחד מהתנאים. את התנאי על d אפשר לבדוק רק בסריקה מלאה, ולכן האינדקס על a לא חוסך כלום." })), /* @__PURE__ */ React.createElement(Section, { id: "r-join0", title: "סקירת אלגוריתמי Join", icon: Network, slides: [5] }, /* @__PURE__ */ React.createElement(RP, null, "Join הוא אחת הפעולות היקרות ביותר. יש שישה אלגוריתמים עיקריים:"), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["J1 Nested Loop", "לכל שורה בחיצונית סורקים את כל הפנימית. תמיד אפשרי, יקר מאוד."], ["J2 Block Nested Loop", "קוראים B−2 בלוקים של החיצונית בבת אחת, וסורקים את הפנימית פעם אחת לכל גוש."], ["J3 Index Nested Loop", "אם יש אינדקס על הפנימית: לכל שורה חיצונית מחפשים התאמה באינדקס."], ["J4 Sort-Merge", "ממיינים את שתי הטבלאות (אם צריך) וממזגים."], ["J5 Simple Hash", "בונים טבלת Hash בזיכרון מהקטנה ובודקים מולה את הגדולה."], ["J6 Grace Hash", "כשאין מקום בזיכרון: מחלקים את שתי הטבלאות למחיצות, ומבצעים Build ו-Probe לכל זוג מחיצות."]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[170px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", { dir: "ltr", className: "mono" }, a), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "חשוב" }, rt("Hash ו-Sort-Merge עובדים רק על תנאי שוויון. כשיש תנאי כמו a != b או a < b, נשארים עם Nested Loop."))), /* @__PURE__ */ React.createElement(Section, { id: "r-nlj", title: "Nested Loop ו-Block Nested Loop", icon: Workflow, slides: [6, 11] }, /* @__PURE__ */ React.createElement(RP, null, "הדוגמה לכל הנושא: Sailors (40,000 רשומות, 80 בבלוק, כלומר 500 בלוקים) ו-Reserves (100,000 רשומות, 100 בבלוק, כלומר 1,000 בלוקים)."), /* @__PURE__ */ React.createElement("div", { className: "grid lg:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "Simple Nested Loop" }, rt("עלות: B_R + p·B_R·B_S, כאשר p הוא מספר הרשומות בבלוק של R. בדוגמה: 1,000 + 100×1,000×500 = 5×10⁷ קריאות, כ-140 שעות ב-10ms לבלוק.")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "Block Nested Loop (BNLJ)" }, rt("קוראים B−2 בלוקים של החיצונית (בלוק אחד לקריאת הפנימית, ובלוק אחד לפלט). עלות: B_out + ⌈B_out / (B−2)⌉ × B_in. כשהחיצונית היא הקטנה, עלות הקריאה החוזרת של הפנימית קטנה."))), /* @__PURE__ */ React.createElement(RP, null, "אם אחת הטבלאות נכנסת כולה לזיכרון (קטנה בלוקים + 2 בלוקים פנויים), העלות היא B_R + B_S, כלומר כל בלוק נקרא פעם אחת. בדוגמה עם 102 בלוקים: Reserves בחוץ: 1,000 + ⌈1,000/100⌉×500 = 6,000. Sailors בחוץ: 500 + ⌈500/100⌉×1,000 = 5,500. כלומר הקטנה בחוץ."), /* @__PURE__ */ React.createElement(QuickCheck, { q: "R ב-1,000 בלוקים, S ב-500 בלוקים, זיכרון B=102. מה העלות של BNLJ עם S בחוץ?", options: ["6,000", "5,500", "1,500", "500,000"], correct: 1, explain: "500 + ⌈500/100⌉ × 1,000 = 500 + 5×1,000 = 5,500." })), /* @__PURE__ */ React.createElement(Section, { id: "r-inlj", title: "Index Nested Loop Join", icon: KeyRound, slides: [13, 15] }, /* @__PURE__ */ React.createElement(RP, null, "אם יש אינדקס על שדה ה-Join של הטבלה הפנימית, קוראים את החיצונית פעם אחת ולכל רשומה מחפשים התאמה באינדקס. עלות: B_R + t_R × X, כאשר t_R הוא מספר הרשומות בחיצונית ו-X עלות מציאת ההתאמות לרשומה אחת."), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["אינדקס Hash מקובץ", "X ≈ 1.2 (חיפוש באינדקס) + 1 (בלוק נתונים) = 2.2"], ["אינדקס Hash לא מקובץ", "X ≈ 1.2 + מספר הרשומות התואמות (כל אחת בבלוק אחר)"], ["אינדקס B+", "2 עד 4 קריאות להגיע לבלוק, ואז הנתונים"]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[190px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", null, rt(a)), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "דוגמה: אינדקס Hash לא מקובץ על Reserves.sid" }, rt("סורקים את Sailors (500 בלוקים, 40,000 רשומות). כל שייט עם 100,000/40,000 = 2.5 הזמנות בממוצע (פיזור אחיד). עלות: 500 + 40,000 × (1.2 + 2.5) = 148,500 I/Os. כשהאינדקס על Sailors ומקובץ: 1,000 + 100,000 × 2.2 = 221,000.")), /* @__PURE__ */ React.createElement(RP, null, "לכן INLJ לא תמיד מנצח: כשכמעט כל הטבלה החיצונית נשלפת, מספר החיפושים באינדקס גדול מאוד ו-BNLJ זול יותר. הוא מצטיין כשהחיצונית קטנה (או אחרי סינון חזק) והפנימית גדולה.")), /* @__PURE__ */ React.createElement(Section, { id: "r-sort", title: "מיון חיצוני (External Merge Sort)", icon: ListChecks, slides: [19, 27] }, /* @__PURE__ */ React.createElement(RP, null, "כשהקובץ גדול מהזיכרון אי אפשר למיין אותו בבת אחת. המיון החיצוני הוא בעיה קלאסית שמשמשת גם ב-Sort-Merge Join, בבניית אינדקס B+, בהסרת כפולים ובקיבוץ. הרעיון: מחלקים, ממיינים חלקים, וממזגים."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-3 gap-3" }, /* @__PURE__ */ React.createElement(MiniCard, { icon: Play, title: "מעבר 0", tone: "accent" }, rt("קוראים B בלוקים בכל פעם, ממיינים בזיכרון וכותבים כריצה ממוינת. מתקבלות ⌈N/B⌉ ריצות.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Layers, title: "מעברי מיזוג", tone: "violet" }, rt("ממזגים B−1 ריצות בכל פעם (בלוק אחד לפלט). הריצות מתארכות פי B−1 בכל מעבר.")), /* @__PURE__ */ React.createElement(MiniCard, { icon: Calculator, title: "עלות", tone: "green" }, rt("כל מעבר קורא וכותב את כל הקובץ: 2N. מספר המעברים: 1 + ⌈log_{B−1}⌈N/B⌉⌉. עלות כוללת: 2N × מספר המעברים."))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "מיון דו-כיווני (Two-Way)" }, rt("המקרה הפשוט עם 3 בלוקים בזיכרון: ממזגים זוגות של ריצות. מספר המעברים 1 + ⌈log₂N⌉, ועלות 2N × (1 + ⌈log₂N⌉).")), /* @__PURE__ */ React.createElement(SortLab, null), /* @__PURE__ */ React.createElement(RP, null, "דוגמה נוספת מההרצאה: קובץ של 108 בלוקים עם 5 בלוקים בזיכרון. מעבר 0: 22 ריצות. מעבר 1: 6 ריצות. מעבר 2: 2 ריצות. מעבר 3: קובץ אחד, כלומר 4 מעברים.")), /* @__PURE__ */ React.createElement(Section, { id: "r-smj", title: "Sort-Merge Join", icon: ArrowLeftRight, slides: [17, 18] }, /* @__PURE__ */ React.createElement(RP, null, "ממיינים כל טבלה לפי שדה ה-Join, ואז עוברים על שתיהן במקביל: מקדמים את הצד שהערך שלו קטן יותר, וכשהערכים שווים מחברים את כל הרשומות עם אותו ערך."), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "עלות מדויקת" }, rt("מיון + מיזוג: B_R + B_S + 2·B_R·⌈log_{M−1} B_R⌉ + 2·B_S·⌈log_{M−1} B_S⌉ (בקירוב, ללא עלות הפלט). אם הטבלאות כבר ממוינות, העלות היא רק B_R + B_S. כשהזיכרון גדול מספיק (B > √גדולה), אפשר למזג ישר מהריצות הראשוניות בעלות 3(B_R + B_S).")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "מתי SMJ שימושי במיוחד" }, rt("כשהטבלאות כבר ממוינות לפי שדה ה-Join, או כשהפלט צריך להיות ממוין לפי שדה ה-Join (ORDER BY)."))), /* @__PURE__ */ React.createElement(Section, { id: "r-hash", title: "Simple Hash Join ו-Grace Hash Join", icon: Hash, slides: [28, 38] }, /* @__PURE__ */ React.createElement(RP, null, "Simple Hash Join: אם הטבלה הקטנה R נכנסת לזיכרון, בונים ממנה טבלת Hash (שלב Build), ואז סורקים את S ובודקים לכל רשומה התאמה (שלב Probe). עלות: B_R + B_S."), /* @__PURE__ */ React.createElement(RP, null, "Grace Hash Join: כשאין מקום להחזיק את R בזיכרון, מחלקים אותה ואת S למחיצות באמצעות אותה פונקציית Hash h על שדה ה-Join. רשומה ב-R_i יכולה להתאים רק לרשומה ב-S_i. אחר כך, לכל i: טוענים את R_i, בונים ממנה טבלת Hash (עם פונקציה אחרת h₂) וסורקים את S_i."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "עלות" }, rt("שלב החלוקה: קוראים וכותבים את שתי הטבלאות (2(B_R+B_S)). שלב ה-Probe: קוראים אותן שוב (B_R+B_S). סה״כ 3(B_R + B_S). בדוגמת Sailors ו-Reserves: 3 × 1,500 = 4,500 I/Os, כ-45 שניות.")), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "כמה זיכרון צריך" }, rt("עם B בלוקים אפשר ליצור עד B−1 מחיצות. כל מחיצה של הקטנה בגודל B_R/(B−1) צריכה להיכנס לזיכרון ולכן בקירוב B > √B_R (כשהקטנה היא R). אם לא: חלוקה רקורסיבית."))), /* @__PURE__ */ React.createElement(GraceLab, null)), /* @__PURE__ */ React.createElement(Section, { id: "r-rec", title: "חלוקה רקורסיבית, Skew ו-Heavy Hitters", icon: AlertTriangle, slides: [39, 43] }, /* @__PURE__ */ React.createElement(RP, null, "אם מחיצה אחת של R עדיין גדולה מהזיכרון, מחלקים אותה שוב עם פונקציית Hash אחרת (גם את המחיצה התואמת של S, באותה פונקציה). אבל זה לא תמיד עוזר:"), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "חלוקה לא מאוזנת במקרה" }, rt("המחיצה גדולה כי ה-Hash לא פיזר היטב. פונקציה אחרת על אותו מפתח עשויה לפזר טוב יותר.")), /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "ערך שכיח אחד (Heavy Hitter)" }, rt("אם 70% מהרשומות הן עם אותו מפתח (למשל GENDER = 'F'), כל ה-Hash הוא אותו ערך ויגיע לאותה מחיצה, בכל פונקציה. אין חלוקה שתפצל אותם. צריך טיפול מיוחד בערך השכיח או אלגוריתם אחר."))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "מסקנה" }, rt("חלוקה רקורסיבית פותרת בעיית גודל רק אם אפשר לפצל את ערכי המפתח."))), /* @__PURE__ */ React.createElement(Section, { id: "r-choose", title: "איך בוחרים אלגוריתם Join", icon: Target, slides: [44, 52] }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-[150px_1fr] px-3 py-2 bg-[var(--surface-3)] font-bold gap-2" }, /* @__PURE__ */ React.createElement("span", null, rt("אלגוריתם")), /* @__PURE__ */ React.createElement("span", null, rt("נוסחת עלות (I/O)"))), [["Nested Loop (פשוט)", "B_R + p·B_R·B_S"], ["Block Nested Loop", "B_out + ⌈B_out/(B−2)⌉ · B_in"], ["Index Nested Loop", "B_R + t_R · X"], ["Sort-Merge", "B_R + B_S + 2B_R·log_{B−1}B_R + 2B_S·log_{B−1}B_S"], ["Sort-Merge משופר", "3(B_R + B_S), אם B > √B_S (הגדולה)"], ["Hash Join (Grace)", "3(B_R + B_S), אם B > √(הקטנה)"]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[150px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", null, rt(a)), /* @__PURE__ */ React.createElement("bdi", { dir: "ltr", className: "mono text-[12.5px]" }, b)))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "שלב 1: אילו שיטות אפשריות?" }, rt("INLJ: יש אינדקס מתאים בצד הפנימי ומספר החיפושים סביר. SMJ: הקלטים כבר ממוינים, או שמיון מועיל להמשך. GHJ: צירוף לפי שוויון והמחיצות נכנסות לזיכרון. BNLJ: חלופה כללית בלי דרישות.")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "שלב 2: מחשבים עלות לכל חלופה אפשרית ובוחרים את הזולה" }, rt("אין שיטה שהיא תמיד הטובה ביותר, וגם לא כלל קשיח כמו 'יש אינדקס, אז משתמשים בו'. מביאים בחשבון גם גודל תוצאות ביניים, זיכרון ואינדקסים.")), /* @__PURE__ */ React.createElement(JoinLab, null)), /* @__PURE__ */ React.createElement(Section, { id: "r-other", title: "Projection, פעולות קבוצות ואגרגציה", icon: Table2, slides: [53] }, /* @__PURE__ */ React.createElement("div", { className: "grid lg:grid-cols-3 gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-1.5" }, /* @__PURE__ */ React.createElement("b", null, rt("Projection")), /* @__PURE__ */ React.createElement(RB, { items: ["אם ההטלה כוללת את המפתח: אין כפולים, ואין עלות נוספת.", "אחרת, בלי כפולים: מיון והסרת כפולים תוך כדי, או Hash (מכניסים ל-bucket רק אם עדיין לא קיים)."] })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-1.5" }, /* @__PURE__ */ React.createElement("b", null, rt("פעולות קבוצות (∪, ∩, −)")), /* @__PURE__ */ React.createElement(RB, { items: ["Union ו-Intersection: מיזוג של קבצים ממוינים.", "Difference: מעתיקים את R, מסמנים התאמות מול S, ומשאירים רק את הלא מסומנות.", "אפשר גם עם Hash."] })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-1.5" }, /* @__PURE__ */ React.createElement("b", null, rt("אגרגציה")), /* @__PURE__ */ React.createElement(RB, { items: ["בלי GROUP BY: מעבר סדרתי, או אינדקס (max = הערך האחרון).", "עם GROUP BY: מיון לפי עמודת הקיבוץ או Hash.", "אינדקס על עמודת הקיבוץ: הרשומות כבר מקובצות."] })))), /* @__PURE__ */ React.createElement(Section, { id: "r-ex", title: "דוגמאות מלאות", icon: Lightbulb, slides: [54, 63] }, /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "דוגמה 1: Projects, Assignment, Employees" }, rt("שאילתה עם סינון Budget > 5,000,000 שמשאיר 5% מ-Projects. עיקרון הורדת הסינון: מבצעים אותו ראשון, על הטבלה הקטנה. סדר ה-Join: קודם הקטנה P' (אחרי סינון) עם הגדולה A, ורק אחר כך עם E. ל-Join הראשון: INLJ כי יש אינדקס לא מקובץ על A.PID. ל-Join השני: INLJ עם האינדקס המקובץ על E.EID.")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "דוגמה 2: נטפליקס (Client, Movie, ClientHistory)" }, rt("הנתונים: רשומה 100 בתים, בלוק 5,000 בתים (50 רשומות בבלוק), 105 בלוקים בזיכרון. Client: 5,000 רשומות = 100 בלוקים. Movie: 100,000 = 2,000 בלוקים. ClientHistory: 10,000,000 = 200,000 בלוקים. שלב 1: סריקת Client למציאת הלקוח = 100 I/Os. שלב 2: Join ל-ClientHistory דרך אינדקס B+: 2 בלוקי אינדקס + 20 בלוקי נתונים (1,000 רשומות) = 22. שלב 3: Join ל-Movie ב-BNLJ: 20 + 2,000 = 2,020. סה״כ 2,142 I/Os.")), /* @__PURE__ */ React.createElement(RC, { tone: "violet", title: "דוגמה 3: קיבוץ בעזרת מיון או Hash" }, rt("Enrollment: 900,000 רשומות, 100 בבלוק = 9,000 בלוקים, M = 100. Sort Grouping: ריצות (90 ריצות) ← קריאה וכתיבה 18,000, ומיזוג תוך כדי קיבוץ 9,000: סה״כ 27,000. Hash Grouping: חלוקה 18,000 ואז קיבוץ במחיצות 9,000: גם 27,000. תנאי: M > √N, כלומר 100 > 94.87. מסקנה: לפי הנתונים האלה אי אפשר להכריע."))), /* @__PURE__ */ React.createElement(Section, { id: "r-par", title: "ביצוע מקבילי", icon: Cpu, slides: [64, 74] }, /* @__PURE__ */ React.createElement(RP, null, "כשיש הרבה נתונים, ועיבוד מורכב, ודרושה תשובה מהירה: מפעילים כמה מעבדים בו זמנית. בדוגמה: Join בין Customers (30 מיליון) ל-Sales (30 מיליון), עם סריקה, צירוף ומיון (4 דקות כל שלב):"), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, [["רגיל (מעבד אחד)", "סריקה 4 + צירוף 4 + מיון 4 דקות"], ["סריקה מקבילית של 2 הטבלאות", "הסריקה יורדת ל-2 דקות"], ["סריקה לפי מחיצות (4 מעבדים)", "הסריקה יורדת לדקה"], ["מיון מקבילי", "כל מעבד ממיין חלק (n/4) ואז ממזגים: nlogn ≈ 7.5×10⁸ יורד ל-1.7×10⁸ ועוד 3×10⁷ למיזוג"], ["זרימה מקבילית (Pipelining)", "מעבדי סריקה, צירוף ומיון עובדים בו זמנית על חלקי נתונים שונים"]].map(([a, b], i) => /* @__PURE__ */ React.createElement("div", { key: a, className: cx("grid grid-cols-[210px_1fr] px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]") }, /* @__PURE__ */ React.createElement("b", null, rt(a)), /* @__PURE__ */ React.createElement("span", null, rt(b))))), /* @__PURE__ */ React.createElement(RC, { tone: "accent", title: "Join מקבילי" }, rt("Sort-Merge קל להקבלה: מחלקים את שתי הטבלאות לחלקים לפי טווחי ערכים, ממזגים כל חלק בנפרד, ומאחדים את התוצאות."))), /* @__PURE__ */ React.createElement(Section, { id: "r-tune", title: "כוונון האופטימייזר", icon: Settings2, slides: [75, 80] }, /* @__PURE__ */ React.createElement(RP, null, "האופטימייזר משווה עלויות משוערות, ולכן איכות ההחלטה תלויה באיכות ההערכות. הוא צריך לדעת: מספר רשומות ובלוקים, מספר ערכים שונים (NDV), התפלגות וסלקטיביות, ואילו אינדקסים קיימים."), /* @__PURE__ */ React.createElement("div", { className: "grid sm:grid-cols-2 gap-3" }, /* @__PURE__ */ React.createElement(RC, { tone: "red", title: "מה יכול להשתבש" }, rt("נתונים שנוספו בבת אחת, סטטיסטיקות לא מעודכנות, ערך שכיח במיוחד (Skew), וקשר בין עמודות שלא הוערך. התוצאה: הערכת שורות שגויה ובחירת Join או סריקה יקרים.")), /* @__PURE__ */ React.createElement(RC, { tone: "green", title: "הסדר הנכון: מאבחנים ואז מתקנים" }, rt("EXPLAIN: מה התוכנית המשוערת. EXPLAIN ANALYZE: מה קרה בפועל (מריץ את השאילתה, ולכן זהירות בפקודות שמשנות נתונים). משווים רשומות משוערות לאמיתיות. מעדכנים סטטיסטיקות עם ANALYZE. שוקלים אינדקס או שכתוב. בודקים שוב."))), /* @__PURE__ */ React.createElement(RC, { tone: "amber", title: "התערבות מתקדמת (בזהירות)" }, rt("Hints במערכות שתומכות בהם. ב-PostgreSQL אפשר לשנות הגדרות זמניות של האופטימייזר, וקיימות הרחבות כמו pg_hint_plan. קודם מתקנים את המידע, ורק אחר כך מכווננים ידנית. אחרי טעינה של מיליון רשומות, קודם בודקים מה האופטימייזר חושב על גודל הטבלה, ולא משנים אלגוריתם."))), /* @__PURE__ */ React.createElement(Section, { id: "r-class", title: "תרגול מסכם", icon: ListChecks, slides: [46, 52] }, /* @__PURE__ */ React.createElement(Classifier, { title: "איזה אלגוריתם Join מתאים?", options: ALG_OPTS, items: ALG_ITEMS }), /* @__PURE__ */ React.createElement(QuickCheck, { q: "R ב-70 בלוקים, S ב-50 בלוקים, זיכרון 4 בלוקים. מה עלות BNLJ הנמוכה ביותר?", options: ["1,720", "1,800", "3,500", "1,200"], correct: 1, explain: "S (הקטנה) בחוץ: 50 + ⌈50/(4−2)⌉ × 70 = 50 + 25×70 = 1,800." }), /* @__PURE__ */ React.createElement(QuickCheck, { q: "הזיכרון קטן מספיק שמחיצות Grace אינן נכנסות. מה עושים?", options: ["Hash Join נכשל", "חלוקה רקורסיבית של המחיצות הגדולות", "עוברים ל-Simple Nested Loop", "מגדילים את בלוק הדיסק"], correct: 1, explain: "מחלקים שוב את המחיצות שלא נכנסות, עם פונקציה אחרת, ואת המחיצה התואמת של S באותה פונקציה. אם הבעיה היא ערך שכיח, זה לא יעזור." })), /* @__PURE__ */ React.createElement(Section, { id: "r-sum", title: "סיכום", icon: GraduationCap, slides: [81, 82] }, /* @__PURE__ */ React.createElement(RB, { items: ["מזהים תוכניות אפשריות ← מעריכים עלויות ← בוחרים ומוודאים.", "Selection: לינארי, בינארי, אינדקס, טווח, משני. תנאי OR קשה לייעל.", "Join: BNLJ (הקטנה בחוץ), INLJ (אינדקס), SMJ (ממוינות), GHJ = 3(B_R+B_S) כש-B > √הקטנה.", "מיון חיצוני: 2N × (1 + מעברי מיזוג), מעברי מיזוג = ⌈log_{B−1}(N/B)⌉.", "תוכנית היא אומדן, לא הבטחה: מאבחנים עם EXPLAIN ANALYZE, מתקנים סטטיסטיקות, ורק אז כוונון ידני."] }), /* @__PURE__ */ React.createElement(RC, { tone: "violet", title: "בהרצאה הבאה: ניהול תנועות (Transactions)" }, rt("איך מבטיחים שהעברה בנקאית תתבצע במלואה או בכלל לא, מה קורה כששני משתמשים מעדכנים במקביל, ואיך משחזרים מידע אחרי תקלה."))));
+TRIVIA.push(
+  { id: "alg1", topic: "opt", w8: true, src: "הרצאה 10 · שקפים 11-12", q: "R ב-1,000 בלוקים, S ב-500 בלוקים, זיכרון 102 בלוקים. מה העלות הנמוכה של BNLJ ואיזו טבלה בחוץ?", a: "S בחוץ: 500 + ⌈500/100⌉ × 1,000 = 5,500. R בחוץ: 1,000 + 10 × 500 = 6,000.", ex: "הטבלה הקטנה בחוץ, כי הפנימית נסרקת פעם אחת לכל גוש של החיצונית." },
+  { id: "alg2", topic: "opt", w8: true, src: "הרצאה 10 · שקף 14", q: "INLJ עם אינדקס Hash לא מקובץ, 40,000 רשומות בחיצונית (500 בלוקים) ו-2.5 התאמות ממוצע לרשומה. מה העלות?", a: "500 + 40,000 × (1.2 + 2.5) = 148,500 I/Os.", ex: "כל התאמה נמצאת בבלוק אחר כי האינדקס לא מקובץ." },
+  { id: "alg3", topic: "opt", w8: true, src: "הרצאה 10 · שקפים 19-26", q: "מהי עלות מיון חיצוני של N בלוקים עם B בלוקים בזיכרון?", a: "2N × (1 + ⌈log_{B−1}⌈N/B⌉⌉).", ex: "מעבר 0 יוצר ⌈N/B⌉ ריצות, וכל מעבר מיזוג מחלק את מספר הריצות ב-B−1. כל מעבר קורא וכותב את כל הקובץ." },
+  { id: "alg4", topic: "opt", w8: true, src: "הרצאה 10 · שקף 27", q: "2,000 בלוקים וחוצץ של 4 בלוקים. כמה ריצות, כמה מעברי מיזוג וכמה I/Os?", a: "500 ריצות, 6 מעברי מיזוג (log₃ 500 ≈ 5.66), 2 × 2,000 × 7 = 28,000 I/Os.", ex: "בונים מחדש: ⌈500/3⌉=167, 56, 19, 7, 3, 1 ← 6 מעברים." },
+  { id: "alg5", topic: "opt", w8: true, src: "הרצאה 10 · שקפים 33-37", q: "מהי עלות Grace Hash Join ומה התנאי לזיכרון?", a: "3 × (B_R + B_S), בתנאי B > √(הקטנה).", ex: "חלוקה: קריאה וכתיבה של שתי הטבלאות (2 × סכום), ואחר כך Probe שקורא אותן שוב. דוגמה: 3 × 1,500 = 4,500." },
+  { id: "alg6", topic: "opt", w8: true, src: "הרצאה 10 · שקף 43", q: "מתי חלוקה רקורסיבית ב-Hash Join לא עוזרת?", a: "כשיש ערך מפתח שכיח אחד (Heavy Hitter): כל השורות שלו מתחלקות לאותה מחיצה בכל פונקציית Hash.", ex: "חלוקה לא מאוזנת במקרה אפשר לתקן עם פונקציה אחרת, אבל ערך שכיח לא ניתן לפיצול." },
+  { id: "alg7", topic: "opt", w8: true, src: "הרצאה 10 · שקף 8", q: "אילו אלגוריתמי Join דורשים תנאי שוויון, ומה עושים כשהתנאי הוא אי-שוויון?", a: "Hash ו-Sort-Merge דורשים שוויון. באי-שוויון נשארים עם Nested Loop (בגושים).", ex: "בנוסף INLJ עם אינדקס B+ יכול לתמוך בטווחים." },
+  { id: "alg8", topic: "opt", w8: true, src: "הרצאה 10 · שקף 18", q: "מתי Sort-Merge Join מועדף?", a: "כשהקלטים כבר ממוינים לפי שדה ה-Join, או כשהפלט צריך להיות ממוין לפיו.", ex: "אז עלותו רק B_R + B_S." },
+  { id: "alg9", topic: "opt", w8: true, src: "הרצאה 10 · שקפים 47-50", q: "Products ב-1,000 בלוקים, OrderItems ב-6,000, זיכרון 51 בלוקים. מה העלויות של BNLJ, SMJ ו-GHJ?", a: "BNLJ עם Products בחוץ: 127,000. SMJ: 47,000. GHJ: 21,000.", ex: "פער של פי 6 בין הגרוע לטוב, באותה משימה ועם אותם נתונים." },
+  { id: "alg10", topic: "opt", w8: true, src: "הרצאה 10 · שקף 67", q: "9,000 בלוקים ו-100 בלוקי זיכרון. מה עלות קיבוץ בעזרת מיון, ומה בעזרת Hash?", a: "שתיהן 27,000 I/Os (3N).", ex: "מיון: ריצות וכתיבה (2N) + מיזוג עם קיבוץ (N). Hash: חלוקה (2N) + קיבוץ במחיצות (N)." },
+  { id: "alg11", topic: "opt", w8: true, src: "הרצאה 10 · שקפים 77-80", q: "איך מאבחנים תוכנית ביצוע גרועה?", a: "EXPLAIN ANALYZE: משווים הערכה לביצוע בפועל, ואם יש פער מעדכנים סטטיסטיקות (ANALYZE), מוסיפים אינדקס או משכתבים, ובודקים שוב.", ex: "Hints והגדרות של האופטימייזר הם מוצא אחרון." },
+  { id: "tra1", topic: "ra", w3: true, src: "תרגול 4", q: "R(A,B) ו-S(B). מה הסכמה של R ÷ S, ומתי משתמשים בחילוק?", a: "הסכמה A. משתמשים בחילוק בשאלות 'לכל', כמו 'סטודנטים שלמדו את כל קורסי החובה'.", ex: "אפשר גם בלי חילוק: כל האפשרויות פחות מה שקיים." },
+  { id: "tra2", topic: "ra", w3: true, src: "תרגול 4", q: "איך מבדילים בין קבוצה לריבוי שורות בתוצאה באלגברה רלציונית?", a: "התוצאה היא קבוצה, ולכן אין כפילויות. ב-SQL כפילויות נשארות אלא אם יש DISTINCT.", ex: "לכן π מסיר שורות זהות." },
+  { id: "tsq1", topic: "sql", w4: true, src: "תרגול 5", q: "מה הסדר שבו מורץ SQL?", a: "FROM, JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.", ex: "לכן כינוי מ-SELECT לא זמין ב-WHERE, אבל כן ב-ORDER BY." },
+  { id: "tsq2", topic: "sql", w4: true, src: "תרגול 5", q: "מה ההבדל בין COUNT(*) ל-COUNT(עמודה) ב-LEFT JOIN?", a: "COUNT(*) סופר שורות, כולל כאלה עם NULL. COUNT(עמודה) מתעלם מ-NULL.", ex: "לכן כדי לקבל 0 ללקוח בלי הזמנות סופרים עמודה מהטבלה הימנית." },
+  { id: "tsq3", topic: "sql", w4: true, src: "תרגול 5", q: "מה קורה ב-NOT IN כשתת-השאילתה מחזירה NULL?", a: "השאילתה לא מחזירה כלום, כי השוואה ל-NULL היא unknown.", ex: "NOT EXISTS בטוח יותר." },
+  { id: "tsq4", topic: "sql", w4: true, src: "תרגול 5", q: "איך עובדת WITH RECURSIVE?", a: "חלק עוגן שרץ פעם אחת, וחלק רקורסיבי שמצטרף לשורות שנוספו באיטרציה הקודמת, עד שלא נוספות שורות.", ex: "בתרשים ארגוני: מנהל ראשי, ואז הכפופים לו, וכך הלאה." },
+  { id: "tnf1", topic: "norm", w5: true, src: "תרגול 6", q: "טבלה עם מפתח של עמודה אחת. האם היא יכולה להפר 2NF?", a: "לא. תלות חלקית דורשת מפתח מורכב.", ex: "2NF: אין תלות של תכונה לא-מפתחית בחלק מהמפתח." },
+  { id: "tnf2", topic: "norm", w5: true, src: "תרגול 6", q: "מה ההבדל בין 3NF ל-BCNF?", a: "ב-BCNF כל צד שמאל של תלות הוא מפתח על. ב-3NF מותר גם שהצד הימני הוא חלק ממפתח.", ex: "BCNF חזק יותר, אך לא תמיד משמר תלויות." },
+  { id: "tnf3", topic: "norm", w5: true, src: "תרגול 7", q: "מהם שלבי האלגוריתם לכיסוי קנוני?", a: "פיצול צד ימין, הסרת תכונות מיותרות מצד שמאל, והסרת תלויות מיותרות.", ex: "אפשר גם לאחד תלויות עם אותו צד שמאל בסוף." },
+  { id: "tnf4", topic: "norm", w5: true, src: "תרגול 7", q: "R=(A,B,C,D,E,G), F={AE→G, CE→BDG, C→AG, BG→E}. מה המפתחות הקבילים?", a: "CE ו-BC.", ex: "A, D ו-G אינן חייבות להיות במפתח, ו-C לא מופיע בצד ימין ולכן חייב להיות." },
+  { id: "tpr1", topic: "prog", w6: true, src: "תרגול 8", q: "מה ההבדל בין SELECT ל-CALL?", a: "SELECT מפעיל פונקציה, CALL מפעיל פרוצדורה.", ex: "פרוצדורה יכולה לבצע COMMIT פנימי, פונקציה לא." },
+  { id: "tpr2", topic: "prog", w6: true, src: "תרגול 8", q: "מה מחזיר SELECT count(*) INTO v, ומה ערך FOUND?", a: "תמיד שורה אחת, ולכן FOUND נכון תמיד, גם כשהספירה היא 0.", ex: "כדי לבדוק אם נמצאו שורות משווים את הספירה, לא את FOUND." },
+  { id: "tpr3", topic: "prog", w6: true, src: "תרגול 8", q: "מה מחזירה fetchone של psycopg2 על שאילתה עם עמודה אחת?", a: "tuple עם ערך אחד, למשל (100,).", ex: "גם כשיש עמודה אחת." },
+  { id: "top1", topic: "opt", w7: true, src: "תרגול 9", q: "מהם חמשת הצעדים בבניית עץ שאילתה אופטימלי?", a: "S1 עץ התחלתי, S2 דחיפת סינון, S3 סידור עלים, S4 מכפלה ל-Join, S5 דחיפת הטלה.", ex: "הכלל: סינון והטלה מוקדם, Join מאוחר." },
+  { id: "top2", topic: "opt", w7: true, src: "תרגול 9 · תרגיל 2", q: "S=50 בלוקים, R=70, זיכרון 4. מה העלות של BNLJ הטוב?", a: "S בחוץ: 50 + ⌈50/2⌉ × 70 = 1,800.", ex: "עם R בחוץ: 70 + 35 × 50 = 1,820." },
+  { id: "top3", topic: "opt", w7: true, src: "תרגול 9 · תרגיל 3", q: "S=56, R=102, B=10. האם Grace Hash אפשרי ומה עלותו?", a: "כן: 10 > √56 ≈ 7.48, והעלות 3 × 158 = 474.", ex: "המחיצות של S נכנסות לזיכרון בשלב ה-Probe." }
+);
 const TutPlaceholder = ({ w, onLectures, onTrivia }) => /* @__PURE__ */ React.createElement(Card, { className: "p-8 sm:p-10 text-center fade-in" }, /* @__PURE__ */ React.createElement("div", { className: "mx-auto w-14 h-14 rounded-2xl grid place-items-center bg-[var(--violet-soft)] text-[var(--violet)] mb-3" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 26 })), /* @__PURE__ */ React.createElement("div", { className: "kicker mb-1" }, "שבוע ", String(w.n).padStart(2, "0"), " · תרגול"), /* @__PURE__ */ React.createElement("h2", { className: "font-display text-[24px] leading-tight" }, "התרגול של שבוע ", w.n, " עוד לא הועלה"), /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-[15px] text-[var(--muted)] max-w-[56ch] mx-auto leading-relaxed" }, rt("כשמצגת התרגול תעלה, יופיעו כאן סיכום שלה וסימולציות של הקוד. בינתיים — ההרצאה של השבוע מלאה בתרגילים מודרכים, ובלשונית שאלות הבקיאות יש שאלות ממבחנים על החומר.")), /* @__PURE__ */ React.createElement("div", { className: "mt-5 flex flex-wrap justify-center gap-2" }, /* @__PURE__ */ React.createElement(Btn, { variant: "solid", onClick: onLectures }, /* @__PURE__ */ React.createElement(Presentation, { size: 16 }), " להרצאה של השבוע"), /* @__PURE__ */ React.createElement(Btn, { variant: "outline", onClick: onTrivia }, /* @__PURE__ */ React.createElement(Brain, { size: 16 }), " לשאלות הבקיאות")));
+const TutTabs = ({ TUTX, TUT, deck, setDeck }) => {
+  const parts = TUTX && TUTX.parts ? Object.entries(TUTX.parts) : [["p1", TUT]];
+  return /* @__PURE__ */ React.createElement("div", { className: "tabbar", role: "tablist", "aria-label": "תרגול" }, parts.map(([k, P2]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", role: "tab", "aria-selected": TUT === P2, onClick: () => parts.length > 1 && setDeck(k), className: "tab", style: { "--tab-c": "var(--violet)" } }, /* @__PURE__ */ React.createElement("span", { className: "tab-ic" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 16 })), P2.tab, /* @__PURE__ */ React.createElement("span", { className: "tab-sub hidden sm:inline" }, "· ", P2.sub))));
+};
+Object.assign(INTROS, {
+  "tut-3b|ra-ops": {
+    "s": "כמו קופסת כלים: לכל כלי תפקיד אחד (חיתוך, הדבקה, מיון). אלגברה רלציונית היא קופסת כלים קטנה לעיבוד טבלאות.",
+    "w": "שישה אופרטורים בסיסיים. כל אחד מקבל טבלה (או שתיים) ומחזיר טבלה חדשה, ולכן אפשר לשרשר אותם.",
+    "y": "זה הבסיס שעליו SQL בנוי, ושאלות המבחן מבקשות לכתוב ביטוי אלגברי.",
+    "t": [
+      [
+        "σ",
+        "בחירת שורות"
+      ],
+      [
+        "π",
+        "בחירת עמודות"
+      ],
+      [
+        "⋈",
+        "צירוף"
+      ],
+      [
+        "÷",
+        "חילוק, 'לכל'"
+      ]
+    ]
+  },
+  "tut-3b|ra-join": {
+    "s": "כשיש טבלת תלמידים וטבלת ציונים, חיבור ביניהם לפי מספר תלמיד נותן שורה עם שם וציון יחד.",
+    "w": "צירוף טבעי מחבר שורות עם אותו ערך בעמודה שמשותפת לשתי הטבלאות. שורה בלי בן זוג נעלמת. ההטלה אחר כך משאירה רק את העמודות הרצויות.",
+    "y": "רוב השאילתות הן חיבור של שתי טבלאות או יותר, ואז סינון והטלה.",
+    "t": [
+      [
+        "Natural join",
+        "חיבור לפי עמודות בשם זהה"
+      ],
+      [
+        "Theta join",
+        "חיבור עם תנאי כללי"
+      ]
+    ]
+  },
+  "tut-3b|ra-div": {
+    "s": "השאלה 'מי למד את כל קורסי החובה?' שונה מ'מי למד קורס חובה כלשהו'. המילה 'כל' מסמנת חילוק.",
+    "w": "R ÷ S מחזיר ערכים מ-R שמופיעים עם כל השורות של S. בלי אופרטור חילוק אפשר לחשב: כל האפשרויות, פחות מה שקיים.",
+    "y": "שאלות 'לכל' קשות במיוחד, וחילוק הוא הדרך לפתור אותן.",
+    "t": [
+      [
+        "Division",
+        "חילוק"
+      ],
+      [
+        "'כל' / 'לכל'",
+        "רמז לחילוק"
+      ]
+    ]
+  },
+  "tut-3b|ra-agg": {
+    "s": "'כמה הזמנות יש לכל לקוח?' דורש לספור בנפרד לכל לקוח.",
+    "w": "אגרגציה מקבצת שורות לפי עמודה וחושבת פונקציה על כל קבוצה: COUNT, SUM, AVG, MIN, MAX. אחריה אפשר לסנן את התוצאה.",
+    "y": "זה המקבילה של GROUP BY ו-HAVING ב-SQL.",
+    "t": [
+      [
+        "ℑ",
+        "סימון אגרגציה"
+      ],
+      [
+        "Group",
+        "קבוצת שורות עם אותו ערך קיבוץ"
+      ]
+    ]
+  },
+  "tut-3b|ra-method": {
+    "s": "כשפותרים בעיה גדולה, מפרקים אותה לשאלות קטנות ועונים על כל אחת.",
+    "w": "שיטה בחמישה צעדים: מה מציגים, באילו טבלאות, איך מחברים, מה מסננים, והאם יש 'לכל' או 'כמה'.",
+    "y": "סדר קבוע חוסך טעויות, והשמות לתוצאות הביניים עוזרים לבדוק.",
+    "t": [
+      [
+        "תוצאת ביניים",
+        "טבלה זמנית עם שם"
+      ]
+    ]
+  },
+  "tut-3b|ra-ex": {
+    "s": "זה הזמן להתאמן על סיפור אמיתי: משתלה עם צמחים, לקוחות ומכירות.",
+    "w": "שמונה תרגילים מהקל אל הקשה. מומלץ לנסות על דף לפני שחושפים את התשובה.",
+    "y": "הפתרון שלכם יכול להיות שונה מהמוצג וגם נכון: חשוב שהתוצאה זהה.",
+    "t": [
+      [
+        "NULL",
+        "ערך חסר, נבדק ב-IS NULL"
+      ]
+    ]
+  },
+  "tut-3b|ra-sum": {
+    "s": "סיכום קצר שמרכז את הכללים.",
+    "w": "חמש נקודות לזכור לפני מבחן.",
+    "y": "קראו לפני כל תרגול של אלגברה.",
+    "t": []
+  },
+  "tut-4|sq-order": {
+    "s": "בישול: חותכים לפני שמבשלים, ומגישים בסוף. גם לשאילתה יש סדר קבוע.",
+    "w": "המסד מריץ FROM ו-JOIN, אחר כך WHERE, GROUP BY, HAVING, SELECT, ORDER BY ו-LIMIT, גם אם אתם כותבים SELECT ראשון.",
+    "y": "זה מסביר שגיאות כמו שימוש בכינוי ב-WHERE.",
+    "t": [
+      [
+        "Alias",
+        "כינוי לעמודה או לטבלה"
+      ],
+      [
+        "Natural join",
+        "חיבור אוטומטי לפי שמות זהים"
+      ]
+    ]
+  },
+  "tut-4|sq-join": {
+    "s": "פילטרים הם כמו מסננים בחנות אונליין: מדינה, טווח תאריכים, חיפוש בשם.",
+    "w": "IN בוחר מתוך רשימה, BETWEEN מגדיר טווח, LIKE ו-SIMILAR TO מחפשים תבניות, ו-DISTINCT מסיר כפילויות. NULL נבדק עם IS NULL.",
+    "y": "רוב השאילתות היומיומיות הן שילוב של אלה.",
+    "t": [
+      [
+        "LIKE",
+        "תבנית עם % ו-_"
+      ],
+      [
+        "INNER JOIN",
+        "רק שורות עם התאמה"
+      ]
+    ]
+  },
+  "tut-4|sq-agg": {
+    "s": "לספור כמה פריטים יש בכל קטגוריה, כמו מנהל מלאי.",
+    "w": "GROUP BY מקבץ שורות, פונקציות אגרגציה מחשבות על כל קבוצה, ו-HAVING מסנן קבוצות. WHERE מסנן שורות לפני הקיבוץ.",
+    "y": "הטעות הנפוצה היא אגרגציה ב-WHERE.",
+    "t": [
+      [
+        "COUNT",
+        "ספירה"
+      ],
+      [
+        "HAVING",
+        "סינון קבוצות"
+      ]
+    ]
+  },
+  "tut-4|sq-sub": {
+    "s": "שאילתה בתוך שאילתה, כמו שאלה שהתשובה שלה היא שאלה נוספת.",
+    "w": "תת-שאילתה מחזירה ערך או רשימה. IN, ANY, ALL ו-EXISTS בודקים התאמה אליה. כשהיא מתייחסת לשורה החיצונית היא מתואמת.",
+    "y": "מאפשר לשאול 'מי לא עשה X' או 'מי הכי גבוה'.",
+    "t": [
+      [
+        "IN",
+        "שייך לרשימה"
+      ],
+      [
+        "EXISTS",
+        "קיימת לפחות שורה"
+      ],
+      [
+        "Correlated",
+        "תלויה בשורה החיצונית"
+      ]
+    ]
+  },
+  "tut-4|sq-cte": {
+    "s": "במקום להסביר הכול במשפט אחד ארוך, נותנים שם לכל חלק ואז מחברים.",
+    "w": "CTE (WITH) נותן שם לשאילתה זמנית. WITH RECURSIVE מאפשר לחזור על עצמו, למשל מעבר על תרשים ארגוני: עוגן, ואז הוספת שכבה אחרי שכבה עד שלא נוספות שורות.",
+    "y": "רקורסיה מאפשרת לעבור על היררכיות בלי לדעת מראש את העומק.",
+    "t": [
+      [
+        "CTE",
+        "ביטוי טבלה משותף"
+      ],
+      [
+        "Anchor",
+        "השורות ההתחלתיות"
+      ],
+      [
+        "Recursive",
+        "החלק החוזר על עצמו"
+      ]
+    ]
+  },
+  "tut-4|sq-dml": {
+    "s": "עד עכשיו קראנו נתונים. עכשיו משנים אותם.",
+    "w": "INSERT מוסיף, UPDATE משנה, DELETE מוחק. תמיד לבדוק את התנאי לפני.",
+    "y": "טעות כאן משנה נתונים אמיתיים.",
+    "t": [
+      [
+        "WHERE",
+        "מגביל אילו שורות מושפעות"
+      ]
+    ]
+  },
+  "tut-4|sq-ex": {
+    "s": "שאלות קצרות לבדיקה עצמית.",
+    "w": "בדקו את עצמכם ולחצו על 'תשובה'.",
+    "y": "",
+    "t": []
+  },
+  "tut-5|n1-goal": {
+    "s": "אם רושמים את כתובת הלקוח בכל הזמנה, ולקוח עובר דירה, צריך לתקן עשרות שורות. נרמול מונע את זה.",
+    "w": "מטרת הנרמול היא למנוע כפילות ושגיאות עדכון. הכלי: תלות פונקציונלית X→Y.",
+    "y": "מי שמבין למה, זוכר גם את הכללים.",
+    "t": [
+      [
+        "Redundancy",
+        "כפילות מידע"
+      ],
+      [
+        "FD",
+        "תלות פונקציונלית"
+      ]
+    ]
+  },
+  "tut-5|n1-types": {
+    "s": "ת״ז קובעת שם. מספר דרכון וגם ת״ז קובעים זה את זה.",
+    "w": "שלושה סוגי קשרים: תלות חד-כיוונית, הדדית (1:1) וקשר רבים לרבים.",
+    "y": "כדי להכריע אם יש תלות, שואלים: ערך אחד קובע ערך אחד בדיוק?",
+    "t": [
+      [
+        "1:1",
+        "כל אחד קובע את השני"
+      ],
+      [
+        "N:M",
+        "אין תלות פונקציונלית"
+      ]
+    ]
+  },
+  "tut-5|n1-ladder": {
+    "s": "ארבע בדיקות קבועות, ברצף, כמו רשימת תיוג לפני טיסה.",
+    "w": "1NF: ערכים אטומיים. 2NF: אין תלות בחלק מהמפתח. 3NF: אין תלות בין לא-מפתחות. BCNF: כל צד שמאל הוא מפתח על.",
+    "y": "הדפוס חוזר בכל שאלה: מזהים את הפגם, ומציעים פירוק.",
+    "t": [
+      [
+        "Partial dependency",
+        "תלות בחלק ממפתח"
+      ],
+      [
+        "Transitive",
+        "תלות עקיפה דרך תכונה אחרת"
+      ]
+    ]
+  },
+  "tut-5|n1-bcnf": {
+    "s": "מרצה אחד מלמד קורס אחד, אבל המרצה אינו המפתח של הטבלה. זו הפרה של BCNF.",
+    "w": "התלות מרצה→קורס פוגעת, כי מרצה אינו מפתח על. הפירוק לשתי טבלאות מתקן, ובמחיר אובדן אחת התלויות.",
+    "y": "כדאי להכיר את הדוגמה: היא מראה מקרה של 3NF שאינו BCNF.",
+    "t": [
+      [
+        "Super key",
+        "קבוצה שקובעת כל שורה"
+      ]
+    ]
+  },
+  "tut-5|n1-sum": {
+    "s": "טבלת מעבר מהירה.",
+    "w": "לכל צורה: מה שואלים ואיך מתקנים.",
+    "y": "אפשר להדפיס ולשמור.",
+    "t": []
+  },
+  "tut-5|n1-exam": {
+    "s": "מבחן אמיתי: סכמה גדולה ושאלות על פגמים.",
+    "w": "לכל טענה קובעים איזו צורה נורמלית מופרת ואיך.",
+    "y": "כך נראות שאלות נרמול במבחן.",
+    "t": []
+  },
+  "tut-5b|n2-remind": {
+    "s": "פירוק טוב משמר שני דברים: אינפורמציה ותלויות.",
+    "w": "Lossless: צירוף החלקים מחזיר את המקור בדיוק. משמר תלויות: אפשר לבדוק כל תלות בלי צירוף.",
+    "y": "התאמה בין שני הדרישות היא לב הנושא.",
+    "t": [
+      [
+        "Lossless",
+        "בלי אובדן מידע"
+      ],
+      [
+        "Dependency preserving",
+        "משמר תלויות"
+      ]
+    ]
+  },
+  "tut-5b|n2-cover": {
+    "s": "כמו לקצר מתכון: להוריד צעדים שאפשר להסיק מהאחרים.",
+    "w": "פיצול הצד הימני, הסרת תכונות מיותרות מצד שמאל, והסרת תלויות מיותרות.",
+    "y": "הכיסוי הקנוני הוא נקודת ההתחלה לפירוק ל-3NF.",
+    "t": [
+      [
+        "Canonical cover",
+        "כיסוי קנוני"
+      ],
+      [
+        "Extraneous",
+        "תכונה מיותרת"
+      ]
+    ]
+  },
+  "tut-5b|n2-keys": {
+    "s": "מפתח קביל הוא המינימום שמזהה שורה. מחפשים אותו חכם ולא בכוח.",
+    "w": "תכונה שלא מופיעה בצד ימין חייבת להיות במפתח. מוסיפים רק מה שחסר לסגור את כל הסכמה.",
+    "y": "מפתחות נדרשים בכל שאלת נרמול.",
+    "t": [
+      [
+        "Candidate key",
+        "מפתח קביל"
+      ],
+      [
+        "Closure",
+        "סגור של קבוצת תכונות"
+      ]
+    ]
+  },
+  "tut-5b|n2-3nf": {
+    "s": "מרכיבים טבלה לכל תלות, ואז מוודאים שיש טבלה שמחזיקה מפתח.",
+    "w": "אלגוריתם הסינתזה נותן תמיד פירוק ב-3NF, בלי אובדן מידע ועם שימור תלויות.",
+    "y": "אלגוריתם מכני, בקלות אפשר לבצע במבחן.",
+    "t": [
+      [
+        "Synthesis",
+        "בנייה מהתלויות"
+      ]
+    ]
+  },
+  "tut-5b|n2-bcnf": {
+    "s": "כל פעם שיש תלות שמפרה, מפצלים לפיה, וממשיכים.",
+    "w": "הפירוק ל-BCNF נותן ללא אובדן מידע, אך אולי יאבדו תלויות.",
+    "y": "צריך לדעת להסביר מתי 3NF עדיף.",
+    "t": [
+      [
+        "BCNF decomposition",
+        "פירוק לפי התלות המפרה"
+      ]
+    ]
+  },
+  "tut-5b|n2-exam": {
+    "s": "הפתרון המלא של שאלה אמיתית, מחושב בפני עצמכם.",
+    "w": "מעבדה מחשבת סגור, כיסוי, מפתחות ופירוק על הדוגמה.",
+    "y": "נסו לפתור לבד לפני שמסתכלים על הפתרון.",
+    "t": []
+  },
+  "tut-6|p-arch": {
+    "s": "במסעדה: האולם, המטבח והמחסן. כל אחד אחראי על משהו אחר.",
+    "w": "שלוש שכבות: הצגה, לוגיקה ונתונים. השאלה היא באיזו שכבה לכתוב כל חוק.",
+    "y": "זה החלטת תכנון שחוזרת בכל מערכת.",
+    "t": [
+      [
+        "3-tier",
+        "שלוש שכבות"
+      ],
+      [
+        "Business logic",
+        "חוקי העסק"
+      ]
+    ]
+  },
+  "tut-6|p-tx": {
+    "s": "העברת כסף היא שתי פעולות: הורדה והוספה. אם רק אחת מתבצעת, הכסף נעלם.",
+    "w": "טרנזקציה אורזת פעולות כיחידה: BEGIN, ואז COMMIT לשמירה או ROLLBACK לביטול.",
+    "y": "זו הדרך לשמור על עקביות בהעברות כסף ובכל פעולה מורכבת.",
+    "t": [
+      [
+        "Transaction",
+        "יחידת עבודה אטומית"
+      ],
+      [
+        "COMMIT",
+        "שמירה"
+      ],
+      [
+        "ROLLBACK",
+        "ביטול"
+      ]
+    ]
+  },
+  "tut-6|p-plsql": {
+    "s": "SQL שואל שאלות, אבל לפעמים צריך גם לוגיקה: אם, אחרת, לולאה. זו השפה שמוסיפה את זה.",
+    "w": "PL/pgSQL היא שפת תכנות בתוך PostgreSQL עם משתנים, תנאים ולולאות. DECLARE מגדיר משתנים ו-BEGIN מתחיל את הקוד.",
+    "y": "מאפשר לכתוב פונקציות ופרוצדורות על השרת.",
+    "t": [
+      [
+        "PL/pgSQL",
+        "שפת התכנות של PostgreSQL"
+      ],
+      [
+        "FOUND",
+        "האם הפקודה השפיעה על שורה"
+      ]
+    ]
+  },
+  "tut-6|p-cursor": {
+    "s": "סמן הוא כמו אצבע שעוברת על רשימה, שורה אחת בכל פעם.",
+    "w": "OPEN פותח את השאילתה, FETCH מביא שורה, ו-CLOSE סוגר.",
+    "y": "שימושי כשצריך לעבד כל שורה בנפרד.",
+    "t": [
+      [
+        "Cursor",
+        "סמן"
+      ],
+      [
+        "FETCH",
+        "הבאת שורה הבאה"
+      ]
+    ]
+  },
+  "tut-6|p-bank": {
+    "s": "זו הדוגמה שמחברת הכול: פונקציה שבודקת יתרה, פרוצדורה שמעבירה כסף.",
+    "w": "פונקציה מחזירה ערך ומופעלת ב-SELECT. פרוצדורה מבצעת תהליך ומופעלת ב-CALL. שגיאה בתוכה מבטלת את הטרנזקציה.",
+    "y": "מבחן שואל על ההבדלים בין השניים.",
+    "t": [
+      [
+        "CALL",
+        "הפעלת פרוצדורה"
+      ],
+      [
+        "RAISE",
+        "זריקת שגיאה או הודעה"
+      ]
+    ]
+  },
+  "tut-6|p-trig": {
+    "s": "פעמון שמצלצל אוטומטית כשמישהו נכנס לחנות. הטריגר מופעל כשמשהו קורה בטבלה.",
+    "w": "טריגר מורכב מפונקציה והגדרה: מתי (BEFORE/AFTER), על מה (INSERT/UPDATE/DELETE), ומה הרמה (שורה או פקודה).",
+    "y": "אפשר ליצור יומן שינויים אוטומטי.",
+    "t": [
+      [
+        "Trigger",
+        "טריגר"
+      ],
+      [
+        "OLD / NEW",
+        "ערך ישן וחדש של השורה"
+      ]
+    ]
+  },
+  "tut-6|p-compare": {
+    "s": "שלושה כלים דומים עם שימושים שונים.",
+    "w": "הטבלה מראה איך מפעילים כל אחד, מה הוא מחזיר ומתי משתמשים.",
+    "y": "קל לבלבל, וטבלה כזו חוסכת טעויות.",
+    "t": []
+  },
+  "tut-6|p-py": {
+    "s": "תוכנית פייתון יכולה לדבר עם בסיס הנתונים כמו משתמש.",
+    "w": "psycopg2 מתחבר, יוצר סמן, מריץ פקודות, ומשתמש ב-commit לשמירה. פרמטרים מועברים בנפרד כדי להגן מפני SQL Injection.",
+    "y": "הדרך הנפוצה לחבר אפליקציה לבסיס נתונים.",
+    "t": [
+      [
+        "psycopg2",
+        "ספריית פייתון ל-PostgreSQL"
+      ],
+      [
+        "SQL Injection",
+        "הזרקת קוד דרך קלט"
+      ]
+    ]
+  },
+  "tut-7|o-tree": {
+    "s": "מתכננים מסלול לפני שיוצאים: מורידים עצירות מיותרות.",
+    "w": "חמישה צעדים: עץ התחלתי, דחיפת סינון, סידור לפי גודל, החלפת מכפלה ב-Join ודחיפת הטלה.",
+    "y": "אותה שיטה מופיעה בכל מבחן על אופטימיזציה.",
+    "t": [
+      [
+        "Push down",
+        "דחיפה כלפי מטה"
+      ],
+      [
+        "Query tree",
+        "עץ שאילתה"
+      ]
+    ]
+  },
+  "tut-7|o-ex": {
+    "s": "דוגמה שלמה שבה מתחילים בעץ גדול ומקטינים אותו.",
+    "w": "מכפלה של שלוש טבלאות היא עצומה, ואחרי הצעדים מקבלים רק Joins קטנים.",
+    "y": "מראה שאותה שאילתה יכולה להיות מהירה או איטית.",
+    "t": []
+  },
+  "tut-7|o-cost": {
+    "s": "כמה פעמים צריך לגשת לדיסק? זה מה שמודדים.",
+    "w": "הנוסחאות: INLJ, BNLJ ו-Grace Hash. המחשבון מאפשר לשחק.",
+    "y": "כל תרגיל עלות מתחיל בבחירת הנוסחה הנכונה.",
+    "t": [
+      [
+        "I/O",
+        "קריאת בלוק מהדיסק"
+      ],
+      [
+        "BNLJ",
+        "Join בלוקים מקונן"
+      ]
+    ]
+  },
+  "tut-7|o-mem": {
+    "s": "לפני שמחשבים עלות, צריך לדעת כמה בלוקים יש בטבלה.",
+    "w": "בלוקים = רשומות כפול גודל רשומה, חלקי גודל בלוק.",
+    "y": "הערכת הגודל מקדימה כל חישוב.",
+    "t": []
+  },
+  "tut-7|o-prog": {
+    "s": "גם בקוד שאתם כותבים, סדר הפעולות קובע את המהירות.",
+    "w": "לולאות מקוננות על שלוש טבלאות נותנות 10¹² צעדים, ואחרי סינון וסדר נכון הרבה פחות.",
+    "y": "העיקרון נכון לכל תוכנית.",
+    "t": []
+  },
+  "tut-7|o-time": {
+    "s": "יש תקציב זמן. כמה זיכרון צריך כדי לעמוד בו?",
+    "w": "בודקים כל אלגוריתם מול 360,000 I/Os (שעה), ובוחרים את זה שדורש פחות זיכרון.",
+    "y": "התרגיל מחבר בין עלות לזיכרון.",
+    "t": []
+  },
+  "8-p1|r-sel": {
+    "s": "חיפוש בספר: אפשר לדפדף עד הסוף, או להשתמש באינדקס ולקפוץ ישר לעמוד.",
+    "w": "Selection נפתר בחיפוש לינארי, בחיפוש בינארי בקובץ ממוין, או דרך אינדקס. אינדקס טוב לשליפת שורות בודדות או טווח.",
+    "y": "הבחירה תלויה באינדקסים הקיימים ובכמות השורות שמבקשים.",
+    "t": [
+      [
+        "Linear scan",
+        "סריקה מלאה"
+      ],
+      [
+        "Index scan",
+        "סריקה דרך אינדקס"
+      ]
+    ]
+  },
+  "8-p1|r-conj": {
+    "s": "כשמחפשים 'שם=כהן וגם עיר=חיפה', אפשר להשתמש באינדקס על אחד התנאים ולבדוק את השני.",
+    "w": "AND אפשר לחתוך רשימות מאינדקסים. OR קשה, ולרוב דורש סריקה מלאה.",
+    "y": "שאלות מבחן שואלות איזה תנאי מנצל אינדקס.",
+    "t": [
+      [
+        "Conjunctive",
+        "תנאי AND"
+      ],
+      [
+        "Disjunctive",
+        "תנאי OR"
+      ]
+    ]
+  },
+  "8-p1|r-join0": {
+    "s": "יש שש דרכים לחבר שתי טבלאות, ולכל אחת יתרונות.",
+    "w": "מ-Nested Loop הפשוט ועד Hash ו-Sort-Merge. חלקם דורשים שוויון, חלקם אינדקס.",
+    "y": "צריך להכיר את כולם ולדעת מתי כל אחד מתאים.",
+    "t": [
+      [
+        "Join",
+        "צירוף"
+      ],
+      [
+        "Block",
+        "יחידת קריאה מהדיסק"
+      ]
+    ]
+  },
+  "8-p1|r-nlj": {
+    "s": "לכל שורה בטבלה אחת בודקים את כל השורות בטבלה השנייה. זה איטי. עדיף לעבוד בגושים.",
+    "w": "BNLJ קורא גוש בלוקים מהחיצונית, וסורק את הפנימית פעם אחת לגוש. הטבלה הקטנה בחוץ.",
+    "y": "העלות היא ממש מספרים, וצריך לחשב אותה.",
+    "t": [
+      [
+        "Outer",
+        "הטבלה החיצונית"
+      ],
+      [
+        "Inner",
+        "הטבלה הפנימית"
+      ]
+    ]
+  },
+  "8-p1|r-inlj": {
+    "s": "במקום לסרוק את הפנימית, שואלים את האינדקס.",
+    "w": "INLJ משתמש באינדקס על הטבלה הפנימית. העלות תלויה בכמות החיפושים.",
+    "y": "מצוין כשהחיצונית קטנה.",
+    "t": [
+      [
+        "INLJ",
+        "Index Nested Loop Join"
+      ]
+    ]
+  },
+  "8-p1|r-sort": {
+    "s": "כשהנתונים לא נכנסים לזיכרון, ממיינים חלקים וממזגים אותם.",
+    "w": "מיון חיצוני: ריצות ממוינות, ואז מיזוג של B−1 ריצות בכל מעבר. עלות 2N לכל מעבר.",
+    "y": "משמש ב-Join, בקיבוץ ובהסרת כפולים.",
+    "t": [
+      [
+        "Run",
+        "קטע ממוין"
+      ],
+      [
+        "Merge pass",
+        "מעבר מיזוג"
+      ]
+    ]
+  },
+  "8-p1|r-smj": {
+    "s": "שני רשימות ממוינות אפשר לחבר בסריקה אחת.",
+    "w": "ממיינים את שתי הטבלאות ואז ממזגים. אם הן כבר ממוינות, זה זול מאוד.",
+    "y": "שימושי גם כשהפלט צריך להיות ממוין.",
+    "t": [
+      [
+        "SMJ",
+        "Sort-Merge Join"
+      ]
+    ]
+  },
+  "8-p1|r-hash": {
+    "s": "מחלקים את שתי הטבלאות לארגזים לפי ערך, ומחברים רק בתוך כל ארגז.",
+    "w": "Grace Hash: חלוקה למחיצות ואז Build ו-Probe. עלות 3(B_R+B_S) כשהזיכרון מספיק.",
+    "y": "לרוב המהיר ביותר לשוויון על טבלאות גדולות.",
+    "t": [
+      [
+        "Partition",
+        "מחיצה"
+      ],
+      [
+        "Build / Probe",
+        "בנייה ובדיקה"
+      ]
+    ]
+  },
+  "8-p1|r-rec": {
+    "s": "אם ארגז אחד עדיין גדול מדי, מחלקים אותו שוב. אבל אם כל הפריטים זהים, אין איך לחלק.",
+    "w": "חלוקה רקורסיבית מטפלת בגודל. ערך שכיח אחד לא ניתן לפיצול.",
+    "y": "זו המלכודת של Hash Join.",
+    "t": [
+      [
+        "Skew",
+        "התפלגות לא אחידה"
+      ],
+      [
+        "Heavy hitter",
+        "ערך שכיח מאוד"
+      ]
+    ]
+  },
+  "8-p1|r-choose": {
+    "s": "אין אלגוריתם שתמיד מנצח. מחשבים לכל אחד ובוחרים.",
+    "w": "קודם קובעים מה אפשרי, ואז משווים עלויות.",
+    "y": "הכלל הוא חישוב, לא כלל אצבע.",
+    "t": [
+      [
+        "Cost model",
+        "מודל עלות"
+      ]
+    ]
+  },
+  "8-p1|r-other": {
+    "s": "גם הטלה, איחוד וקיבוץ צריכים אלגוריתם.",
+    "w": "רובם נעשים בעזרת מיון או Hash.",
+    "y": "אותם עקרונות כמו ב-Join.",
+    "t": [
+      [
+        "Projection",
+        "הטלה"
+      ],
+      [
+        "Grouping",
+        "קיבוץ"
+      ]
+    ]
+  },
+  "8-p1|r-ex": {
+    "s": "שלוש דוגמאות מלאות שמראות איך הכול מחובר.",
+    "w": "כל דוגמה מבקשת לבחור אלגוריתם ולחשב עלות.",
+    "y": "בחינות מבקשות לעשות בדיוק את זה.",
+    "t": [
+      [
+        "Execution plan",
+        "תוכנית ביצוע"
+      ]
+    ]
+  },
+  "8-p1|r-par": {
+    "s": "אם משימה אחת לוקחת 4 דקות, חמישה אנשים יכולים לחלק אותה.",
+    "w": "ביצוע מקבילי מחלק סריקה, מיון ו-Join בין כמה מעבדים.",
+    "y": "מאפשר להתמודד עם נתונים גדולים מאוד.",
+    "t": [
+      [
+        "Parallelism",
+        "מקביליות"
+      ],
+      [
+        "Pipelining",
+        "זרימה בין שלבים"
+      ]
+    ]
+  },
+  "8-p1|r-tune": {
+    "s": "רופא שבודק לפני שמטפל. קודם מאבחנים, אחר כך משנים.",
+    "w": "EXPLAIN מראה תוכנית. סטטיסטיקות לא מעודכנות מובילות להחלטה גרועה, ו-ANALYZE מתקן.",
+    "y": "כך פותרים בעיות ביצועים אמיתיות.",
+    "t": [
+      [
+        "EXPLAIN",
+        "הצגת תוכנית"
+      ],
+      [
+        "Statistics",
+        "סטטיסטיקות"
+      ]
+    ]
+  },
+  "8-p1|r-class": {
+    "s": "תרגול מסכם.",
+    "w": "בחרו את האלגוריתם המתאים לכל מצב.",
+    "y": "בדקו את עצמכם לפני בחינה.",
+    "t": []
+  },
+  "8-p1|r-sum": {
+    "s": "סיכום.",
+    "w": "ארבע נקודות מרכזיות.",
+    "y": "קראו לפני בחינה.",
+    "t": []
+  }
+});
 Object.assign(INTROS, {
   /* ===== שבוע 1 · מצגת 1 ===== */
   "1-p1|admin": {
@@ -9643,6 +10805,15 @@ const WEEKS = [
     tutSub: "טרם הועלה",
     srcNote: "הרצאה 9 (נושא 9: אופטימיזציה ואינדקסים)",
     ready: true
+  },
+  {
+    n: 8,
+    title: "אלגוריתמים לביצוע שאילתות",
+    sub: "הרצאה 10 · שאלות בקיאות",
+    blurb: "איך כל פעולה מבוצעת בפועל: אלגוריתמי Selection ו-Join (BNLJ, INLJ, Sort-Merge, Grace Hash), מיון חיצוני, חישובי עלות I/O, ביצוע מקבילי וכוונון האופטימייזר.",
+    tutSub: "טרם הועלה",
+    srcNote: "הרצאה 10 (נושא 9 חלק ב׳: אלגוריתמים לביצוע שאילתות)",
+    ready: true
   }
 ];
 const DECKS_BY_WEEK = {
@@ -9739,6 +10910,17 @@ DECKS_BY_WEEK[6] = {
 DECKS_BY_WEEK[7] = {
   p1: { label: "הרצאה 9", sub: "נושא 9 · אופטימיזציה ואינדקסים", src: "DB_lec7.pdf", title: "Lecture 9", file: "הרצאה 9 · אופטימיזציה ואינדקסים · 117 שקפים", pages: [{ id: "intro", label: "פתיחה" }, ...W7L_PAGES], Summary: W7LectureSummary }
 };
+DECKS_BY_WEEK[8] = {
+  p1: { label: "הרצאה 10", sub: "נושא 9 חלק ב׳ · אלגוריתמים", src: "DB_lec8.pdf", title: "Lecture 10", file: "הרצאה 10 · אלגוריתמים לביצוע שאילתות · 82 שקפים", pages: [{ id: "intro", label: "פתיחה" }, ...W8L_PAGES], Summary: W8LectureSummary }
+};
+{
+  const mk = (src, title, tab, sub, file, pages, Summary) => ({ src, title, tab, sub, file, pages: [{ id: "intro", label: "פתיחה" }, ...pages], Summary });
+  TUTS_BY_WEEK[3] = { parts: { p1: TUTS_BY_WEEK[3], p2: mk("DB_tut4.pdf", "Tutorial 4", "תרגול 4", "אלגברה רלציונית", "תרגול 4 · אלגברה רלציונית · 40 שקפים", W3T2_PAGES, W3T2Summary) } };
+  TUTS_BY_WEEK[4] = mk("DB_tut5.pdf", "Tutorial 5", "תרגול 5", "SQL", "תרגול 5 · SQL · 43 שקפים", W4T_PAGES, W4TutorialSummary);
+  TUTS_BY_WEEK[5] = { parts: { p1: mk("DB_tut6.pdf", "Tutorial 6", "תרגול 6", "נרמול 1", "תרגול 6 · צורות נורמליות · 22 שקפים", W5T1_PAGES, W5T1Summary), p2: mk("DB_tut7.pdf", "Tutorial 7", "תרגול 7", "נרמול 2", "תרגול 7 · פירוק סכמות · 16 שקפים", W5T2_PAGES, W5T2Summary) } };
+  TUTS_BY_WEEK[6] = mk("DB_tut8.pdf", "Tutorial 8", "תרגול 8", "תכנות ב-PL/pgSQL", "תרגול 8 · תכנות · 47 שקפים", W6T_PAGES, W6TutorialSummary);
+  TUTS_BY_WEEK[7] = mk("DB_tut9.pdf", "Tutorial 9", "תרגול 9", "אופטימיזציה", "תרגול 9 · אופטימיזציה · 30 שקפים", W7T_PAGES, W7TutorialSummary);
+}
 const MAIN_TABS = [
   { id: "lectures", label: "הרצאות", sub: "הבנת החומר", icon: Presentation, color: "var(--accent)" },
   { id: "tutorial", label: "תרגול", sub: "", icon: FlaskConical, color: "var(--violet)" },
@@ -9823,7 +11005,9 @@ function App() {
   const W = WEEKS.find((w) => w.n === week);
   const DECKS = DECKS_BY_WEEK[week] || DECKS_BY_WEEK[1];
   const D = DECKS[deck] || DECKS.p1;
-  const TUT = TUTS_BY_WEEK[week] || null;
+  const TUTX = TUTS_BY_WEEK[week] || null;
+  const TUT = TUTX ? TUTX.parts ? TUTX.parts[deck] || TUTX.parts.p1 : TUTX : null;
+  const tutKey = deck === "p2" && TUTX && TUTX.parts ? `tut-${week}b` : `tut-${week}`;
   const LectureSummary = D.Summary;
   const TutSummary = TUT ? TUT.Summary : null;
   const pdfMode = !!(W.ready && (tab === "lectures" || tab === "tutorial" && TUT) && showPdf);
@@ -9866,7 +11050,7 @@ function App() {
       content: /* @__PURE__ */ React.createElement(Paged, null, /* @__PURE__ */ React.createElement(LectureSummary, null)),
       pdf: /* @__PURE__ */ React.createElement(PdfPane, { src: D.src, title: D.title, label: D.file })
     }
-  ))), W.ready && tab === "tutorial" && !TUT && React.createElement(TutPlaceholder, { w: W, onLectures: () => setTab("lectures"), onTrivia: () => setTab("trivia") }), W.ready && tab === "tutorial" && TUT && /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "tabbar", role: "tablist", "aria-label": "תרגול" }, /* @__PURE__ */ React.createElement("button", { type: "button", role: "tab", "aria-selected": "true", className: "tab", style: { "--tab-c": "var(--violet)" } }, /* @__PURE__ */ React.createElement("span", { className: "tab-ic" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 16 })), TUT.tab, /* @__PURE__ */ React.createElement("span", { className: "tab-sub hidden sm:inline" }, "· ", TUT.sub))), /* @__PURE__ */ React.createElement(PdfToggle, { show: showPdf, onToggle: () => setShowPdf((v) => !v) })), /* @__PURE__ */ React.createElement(SectionGroup, { key: `tut-${week}`, pages: TUT.pages, pdfSrc: TUT.src, resetKey: `tut-${week}`, showPdf }, /* @__PURE__ */ React.createElement(
+  ))), W.ready && tab === "tutorial" && !TUT && React.createElement(TutPlaceholder, { w: W, onLectures: () => setTab("lectures"), onTrivia: () => setTab("trivia") }), W.ready && tab === "tutorial" && TUT && /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-4" }, /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap items-center gap-3" }, React.createElement(TutTabs, { TUTX, TUT, deck, setDeck }), /* @__PURE__ */ React.createElement(PdfToggle, { show: showPdf, onToggle: () => setShowPdf((v) => !v) })), /* @__PURE__ */ React.createElement(SectionGroup, { key: tutKey, pages: TUT.pages, pdfSrc: TUT.src, resetKey: tutKey, showPdf }, /* @__PURE__ */ React.createElement(
     SplitScreen,
     {
       showPdf,
