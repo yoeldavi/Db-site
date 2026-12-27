@@ -1,0 +1,94 @@
+{
+ "files": [
+  {
+   "kind": "lecture",
+   "title": "הרצאה 11 · עיבוד תנועות (Transactions)",
+   "section": "עיבוד תנועות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/lectures-and-tutorials/DB_lec9.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "lecture",
+   "title": "הרצאת אורח · From Rows to Decisions",
+   "section": "תכנות בבסיסי נתונים / PLSQL והרצאות אורח",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/lectures-and-tutorials/guest-lecture-2026-12.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 1",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-1.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 1 · פתרון רשמי",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-1-solution.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 2",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-2.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 2 · פתרון",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-2-solution.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 3",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-3.pdf",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 4",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-4.docx",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 4 · מחברת",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-4.ipynb",
+   "added": "2026-12-27"
+  },
+  {
+   "kind": "exercise",
+   "title": "עבודה 4 · database.sql",
+   "section": "עבודות",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/assignments/assignment-4-database.sql",
+   "added": "2026-12-27"
+  }
+ ],
+ "tabs": [
+  {
+   "tab": "הרצאות",
+   "kinds": [
+    "lecture"
+   ]
+  },
+  {
+   "tab": "תרגול",
+   "kinds": [
+    "exercise"
+   ]
+  },
+  {
+   "tab": "שאלות בקיאות",
+   "kinds": [
+    "exam"
+   ]
+  }
+ ]
+}
