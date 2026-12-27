@@ -3856,6 +3856,7 @@ const TutorialSummary = () => /* @__PURE__ */ React.createElement(React.Fragment
   l
 )))));
 const TOPICS = {
+  dbms: { he: "מבוא ו-DBMS", icon: Database, tone: "green" },
   rel: { he: "מפתחות ושלמות הפניה", icon: KeyRound, tone: "accent" },
   erd: { he: "ERD ומיפוי לטבלאות", icon: GitBranch, tone: "violet" },
   sql: { he: "SQL", icon: Code2, tone: "green" },
@@ -9027,13 +9028,81 @@ TRIVIA.push(
   { id: "top2", topic: "opt", w7: true, src: "תרגול 9 · תרגיל 2", q: "S=50 בלוקים, R=70, זיכרון 4. מה העלות של BNLJ הטוב?", a: "S בחוץ: 50 + ⌈50/2⌉ × 70 = 1,800.", ex: "עם R בחוץ: 70 + 35 × 50 = 1,820." },
   { id: "top3", topic: "opt", w7: true, src: "תרגול 9 · תרגיל 3", q: "S=56, R=102, B=10. האם Grace Hash אפשרי ומה עלותו?", a: "כן: 10 > √56 ≈ 7.48, והעלות 3 × 158 = 474.", ex: "המחיצות של S נכנסות לזיכרון בשלב ה-Probe." }
 );
+TRIVIA.push(
+  { id: "dbm1", topic: "dbms", w1: true, src: "הרצאה 1 · שקפים 29-32", q: "אילו חסרונות של ניהול נתונים בקבצים (לפני DBMS) מוזכרים בהרצאה?", a: "אין ריבוי משתמשים, אין קשר בין נתונים, גישה מסורבלת, כפילויות, זמני ריצה ארוכים, אין הגנה ואי גמישות.", ex: "הקשרים בין קבצים שמורים בתוכנה ולא בנתונים, וכל שליפה דורשת תוכנית שסורקת את הקובץ." },
+  { id: "dbm2", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 33", q: "שני לקוחות קוראים מקובץ ורואים שהמושב האחרון בטיסה פנוי. מה עלול לקרות בלי DBMS?", a: "שניהם עלולים לקבל אישור לאותו מושב.", ex: "זו בעיית ריבוי משתמשים: בלי ניהול מקביליות כל אחד פועל על מה שקרא." },
+  { id: "dbm3", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 34", q: "העברה בנקאית נקטעה בהפסקת חשמל אחרי שהופחתו 500 ₪ מחשבון אחד. מה עלול לקרות, ואיזו תכונת ACID מונעת זאת?", a: "הכסף ירד מחשבון אחד בלי להגיע לשני. Atomicity מונעת זאת.", ex: "Atomicity: כל התנועה רצה או לא רצה כלל." },
+  { id: "dbm4", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 39", q: "הגדירו DBMS וציינו את שלוש התכונות שהוא נדרש לספק.", a: "מערכת תוכנה מרובת משתמשים לאחסון וגישה לכמות גדולה של נתונים באופן יעיל, נוח ובטוח.", ex: "יעיל: פעולות מהירות. נוח: שפת SQL. בטוח: הרשאות, גיבוי ושחזור." },
+  { id: "dbm5", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 42", q: "בעל ואשה מושכים כסף בו-זמנית משני כספומטים מאותו חשבון (400 ₪, משיכות של 100 ו-50). מה הסיכון בלי ניהול מקביליות?", a: "היתרה הסופית עלולה להיות שגויה (350 או 300 במקום 250), כי כל אחד כותב את היתרה שקרא.", ex: "זו דוגמה לריבוי משתמשים שדורש בידוד בין תנועות." },
+  { id: "dbm6", topic: "dbms", w1: true, src: "הרצאה 1 · שקפים 43-44", q: "איזה מנגנון ב-DBMS נותן הגנה מפני כשל מערכת, ואילו מנגנונים מגנים מפני משתמשים זדוניים?", a: "כשל מערכת: Rollback וחזרה למצב קודם. משתמשים זדוניים: מערכת הרשאות ומערכת מעקב (מי ניגש ומתי).", ex: "המחשב עלול ליפול באמצע משיכת כסף, ולכן צריך לחזור למצב עקבי." },
+  { id: "dbm7", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 47", q: "מהם שלושת הרכיבים המרכזיים של ה-DBMS ומה תפקיד כל אחד?", a: "Query Processor מתרגם שאילתות לפעולות. Storage Manager עובד עם מערכת ההפעלה והקבצים בדיסק. Transaction Manager מאגד שאילתות לתנועה ומבטיח ביצוע ראוי.", ex: "הקטלוג (המילון) שומר את הסכמה, והנתונים עצמם נשמרים בבסיס הנתונים." },
+  { id: "dbm8", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 48", q: "מה שמור בקטלוג (מילון הנתונים) ומה שמור בבסיס הנתונים עצמו?", a: "הקטלוג שומר Metadata, כלומר את הגדרות המבנה (הסכמה). בסיס הנתונים שומר את הנתונים עצמם.", ex: "הסכמה כוללת מבני רשומות, טיפוס ואורך שדות וקשרים בין רשומות." },
+  { id: "dbm9", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 49", q: "מה ארבע תכונות ACID ומה פירוש כל אחת?", a: "Atomicity: הכול או כלום. Consistency: הנתונים עקביים בכל זמן. Isolation: תנועות מקבילות לא מזיקות זו לזו. Durability: תנועה שהסתיימה נשמרת גם אם המערכת נופלת.", ex: "דוגמת ההעברה הבנקאית: חיסור ללא הוספה אסור (A), ושני אנשים לא יקבלו אותו מושב (C/I)." },
+  { id: "dbm10", topic: "dbms", w1: true, src: "הרצאה 1 · שקפים 53-56", q: "מהם שלבי הקמת בסיס נתונים לפי ההרצאה, ומה מיוחד בתהליך?", a: "איסוף דרישות, עיצוב קונספטואלי, עיצוב לוגי, עיצוב פיזי, פיתוח יישום. התהליך איטרטיבי.", ex: "מעבר לשלב מתקדם יכול להשפיע על החלטות שהתקבלו בשלב הקודם." },
+  { id: "dbm11", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 55", q: "מה ההבדל בין עיצוב קונספטואלי, לוגי ופיזי?", a: "קונספטואלי: מודל ER נטול אילוצים טכנולוגיים (ERD). לוגי: תרגום למודל של DBMS מסוים, כלומר סכמה רלציונית. פיזי: מבנה אחסון, אינדקסים, Partitions ו-Clusters.", ex: "ככל שיורדים ברמות מתרחקים מהמשתמש וקרובים לדיסק." },
+  { id: "dbm12", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 57", q: "מי אחראי על הקמה, תחזוקה, הרשאות, גיבויים וכיוונון של בסיס הנתונים, ומי על שלבי הבנת הצרכים והעיצוב התפיסתי?", a: "הראשון הוא ה-DBA. השני הוא מנתח המערכות.", ex: "מהנדס התוכנה אחראי על העיצוב הלוגי ועל התוכנה הניגשת לבסיס הנתונים." },
+  { id: "dbm13", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 59", q: "מה ההבדל בין DDL ל-DML, ולאיזה מהם שייכים CREATE ו-SELECT?", a: "DDL מגדירה את סכמת בסיס הנתונים (CREATE שייך אליה). DML מטפלת בנתונים: חיפוש, שליפה, הוספה, שינוי וביטול (SELECT שייך אליה).", ex: "DDL מיועדת ל-DBA ולמעצב הבסיס, ו-DML לתוכניתנים ולמשתמשים מתוחכמים." },
+  { id: "dbm14", topic: "dbms", w1: true, src: "הרצאה 1 · שקף 60", q: "מהן ארבע פעולות System Utilities שמוזכרות בהרצאה?", a: "Loading (טעינת קבצים והמרת פורמטים), Backup, File Reorganization וניטור ביצועים (Performance Monitoring).", ex: "אלו כלי מערכת שמסופקים עם ה-DBMS ולא חלק משפת השאילתות." },
+  { id: "rel6", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · קטגוריות מודלי נתונים", q: "מהן שלוש קטגוריות מודלי הנתונים לפי רמת ההפשטה, ולאיזו קטגוריה שייך המודל הרלציוני?", a: "פיזיים, לוגיים ותפיסתיים. המודל הרלציוני הוא מודל לוגי. ERD הוא מודל תפיסתי.", ex: "מודלים לוגיים נוספים: רשתי והיררכי. מודל תפיסתי משמש לתכנון ולא ליישום ישיר ב-DBMS." },
+  { id: "rel7", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · המודל הרלציוני", q: "מי פיתח את המודל הרלציוני, ועל איזה בסיס מתמטי הוא נשען?", a: "Edgar F. Codd ב-IBM, ב-1972. הוא מבוסס על תורת הקבוצות ואלגברה רלציונית.", ex: "מערכות כמו Oracle, MySQL, PostgreSQL ו-SQL Server מממשות אותו." },
+  { id: "rel8", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · רכיבי רלציה", q: "האם לסדר השורות בטבלה רלציונית יש משמעות, ומה נקראים שורה ועמודה במינוח הפורמלי?", a: "לסדר השורות אין משמעות (הוא לא מוגדר). שורה היא Tuple ועמודה היא Attribute.", ex: "כל שורה היא מופע אחד של הישות, ולכל עמודה שם ייחודי ותחום ערכים." },
+  { id: "rel9", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · הגדרת הסכימה", q: "מה ההבדל בין סכימה של טבלה למופע שלה?", a: "הסכימה R(a1,…,an) היא מבנה הטבלה: שם ותכונות. המופע הוא התוכן בפועל (הרשומות) בזמן נתון.", ex: "המפתח מסומן בקו תחתון בסכימה." },
+  { id: "rel10", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · מפתחות", q: "מה ההבדל בין Super Key ל-Candidate Key ול-Alternate Key?", a: "Super Key הוא צירוף שמזהה רשומה, גם אם אינו מינימלי. Candidate Key הוא Super Key מינימלי. Alternate Key הוא Candidate Key שלא נבחר להיות ה-Primary Key.", ex: "בטבלת סטודנטים עם StudentID ו-Email ייחודיים: {StudentID, Name} הוא Super Key אך לא Candidate." },
+  { id: "rel11", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · מפתחות", q: "טבלת STUDENTS עם StudentID ו-Email ייחודיים, ואף אחד מהם אינו NULL. למה {StudentID, Email} אינו Candidate Key?", a: "כי הוא אינו מינימלי: אפשר להסיר אחד מהם והצירוף עדיין מזהה.", ex: "הוא כן Super Key. Candidate Keys הם {StudentID} ו-{Email}." },
+  { id: "rel12", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · אילוצי שלמות", q: "מה ההבדל בין Entity Integrity ל-Referential Integrity?", a: "Entity Integrity: ה-Primary Key חייב להכיל ערך (NOT NULL). Referential Integrity: כל ערך Foreign Key חייב להופיע כ-PK בטבלת האב, או להיות NULL.", ex: "ה-FK וה-PK מוגדרים על אותו Domain, וערכי ה-FK הם תת-קבוצה של ערכי ה-PK." },
+  { id: "rel13", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · מפתח זר: שלוש צורות", q: "באילו שלוש צורות יכול מפתח זר להופיע בטבלת הבן ביחס למפתח שלה?", a: "חלק מהמפתח (נפוץ בטבלאות קשר m:n), שדה רגיל שאינו חלק מהמפתח, או המפתח הראשי עצמו (קשר 1:1).", ex: "רק בצורה השנייה אפשר לאפס את ה-FK ל-NULL ללא פגיעה בזהות הרשומה." },
+  { id: "rel14", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · מפתח זר: ביטול רשומה", q: "מהן ארבע האסטרטגיות לביטול רשומה בטבלת אב שיש לה רשומות בן תואמות?", a: "Restricted (לא לאפשר), Nullify (איפוס ה-FK, בתנאי שאינו חלק ממפתח), Cascade (מחיקת רשומות הבן) ו-Set Default.", ex: "אותן ארבע אסטרטגיות חלות גם על שינוי ערך ה-Primary Key." },
+  { id: "rel15", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · מפתח זר: שינוי רשומה", q: "ON UPDATE CASCADE: משנים DeptID של מחלקה מ-10 ל-50. מה קורה לעובדים של המחלקה?", a: "ערך ה-DeptID אצלם מתעדכן אוטומטית ל-50.", ex: "הם לא נמחקים ולא הופכים ל-NULL. CASCADE במחיקה מוחק את רשומות הבן, וב-UPDATE הוא מעדכן אותן." },
+  { id: "rel16", topic: "rel", w1: true, src: "הרצאה 1 · מצגת 2 · קשר m:n", q: "איך מיוצג קשר m:n במודל הרלציוני, ומה המפתח של הטבלה שמייצגת אותו?", a: "בטבלת קשר נפרדת (למשל Register) שמכילה מפתח זר לכל אחת משתי הטבלאות. המפתח שלה כולל את שני המפתחות הזרים.", ex: "אפשר להוסיף לה גם תכונות של הקשר עצמו, כמו שנה, סמסטר וציון." },
+  { id: "rax1", topic: "ra", w3: true, src: "הרצאה 3 · שקפים על אופרטורי קבוצות", q: "אילו שני יחסים הם תואמי איחוד (Union Compatible), ואילו פעולות דורשות זאת?", a: "יחסים עם אותה דרגה ותחומים תואמים. הפעולות: איחוד, חיתוך והפרש.", ex: "לא ניתן לחשב R ∪ S אם ל-R שתי עמודות ול-S שלוש." },
+  { id: "rax2", topic: "ra", w3: true, src: "הרצאה 3 · הפרש", q: "האם R − S שווה ל-S − R? ומה לגבי איחוד וחיתוך?", a: "לא. ההפרש אינו חילופי (הסדר קובע). איחוד וחיתוך חילופיים וקיבוציים.", ex: "R − S הן רשומות שב-R ולא ב-S, ו-S − R הפוך." },
+  { id: "rax3", topic: "ra", w3: true, src: "הרצאה 3 · היטל", q: "מה קורה לכפילויות בהיטל π, ומה סכמת התוצאה?", a: "כפילויות מוסרות. סכמת התוצאה היא רק התכונות שנבחרו.", ex: "אם ההיטל לא כולל את המפתח, ייתכנו רשומות זהות, ואלו נמחקות באלגברה (קבוצה)." },
+  { id: "rax4", topic: "ra", w3: true, src: "הרצאה 3 · בחירה", q: "מה סכמת התוצאה של בחירה σ, ואיך משווים את מספר השורות בתוצאה למספר ב-R?", a: "הסכמה זהה לסכמה של R. מספר השורות בתוצאה קטן או שווה למספר השורות ב-R.", ex: "בחירה היא פעולה יונארית וחילופית: σc1(σc2(R)) = σc2(σc1(R)) = σc1 AND c2(R)." },
+  { id: "rax5", topic: "ra", w3: true, src: "הרצאה 3 · מכפלה קרטזית", q: "ל-R יש n רשומות ול-S יש m רשומות. כמה רשומות ב-R × S, ומה הסכמה?", a: "n × m רשומות. הסכמה היא שירשור הסכמות של R ו-S (עם קידומת במקרה של התנגשות שמות).", ex: "בדרך כלל משתמשים במכפלה כבסיס ל-Join: R ⋈C S = σC(R × S)." },
+  { id: "rax6", topic: "ra", w3: true, src: "הרצאה 3 · צרוף טבעי", q: "איך מוגדר צרוף טבעי, ומה קורה כשאין תכונות משותפות, או כשכל התכונות משותפות?", a: "מכפלה, בחירה לפי שוויון בתכונות המשותפות, והיטל ללא חזרה על התכונות המשותפות. בלי תכונות משותפות: מכפלה קרטזית. כשכולן משותפות: חיתוך.", ex: "העמודה המשותפת מופיעה בתוצאה פעם אחת בלבד." },
+  { id: "rax7", topic: "ra", w3: true, src: "הרצאה 3 · צרוף טבעי, דוגמה 2", q: "ספק 2 קיים בטבלת ספקים אבל לא מספק אף פריט. האם יופיע בתוצאת פריט ⋈ ספק?", a: "לא. צרוף טבעי רגיל אינו שומר שורות ללא התאמה.", ex: "המידע על הספק לא נמחק, הוא רק לא מופיע בתוצאה. כדי לשמור אותו צריך Outer Join." },
+  { id: "rax8", topic: "ra", w3: true, src: "הרצאה 3 · Theta-Join", q: "מה ההבדל בין Theta-Join לצרוף טבעי, ואיך מגדירים אותו?", a: "Theta-Join מאפשר כל תנאי לוגי C ולא רק שוויון על תכונות משותפות. R ⋈C S = σC(R × S).", ex: "בדוגמה: צרכן קונה פריט אם הוא גר בעיר שבה הפריט נמכר ויתרתו ≥ מחיר הפריט." },
+  { id: "rax9", topic: "ra", w3: true, src: "הרצאה 3 · שינוי שם", q: "מתי נדרש אופרטור שינוי השם ρ?", a: "ב-Self-Join ובמקרים של התנגשות שמות תכונות, למשל לפני צרוף עצמי.", ex: "שינוי שם משנה את שם הרלציה ו/או התכונות, ולא את הנתונים." },
+  { id: "rax10", topic: "ra", w3: true, src: "הרצאה 3 · Semi-Join", q: "מה סכמת התוצאה של Semi-Join, ולאיזה סוג שאילתות הוא מתאים?", a: "הסכמה זהה לסכמה של הרלציה שממנה נבחרות הרשומות (R) בלבד. הוא מתאים לשאילתות 'קיים'.", ex: "למשל: הספקים שמספקים פריט כלשהו." },
+  { id: "rax11", topic: "ra", w3: true, src: "הרצאה 3 · Outer Join", q: "מה ההבדל בין Left, Right ו-Full Outer Join?", a: "Left: כל רשומות הרלציה השמאלית נשמרות. Right: כל רשומות הימנית נשמרות. Full: כל רשומות שתיהן. שדות חסרים מקבלים NULL.", ex: "דוגמה: כל העובדים מוצגים, ועובד שמנהל מחלקה מקבל גם את שם המחלקה, האחרים NULL." },
+  { id: "rax12", topic: "ra", w3: true, src: "הרצאה 3 · חילוק", q: "לאיזה סוג שאילתות מיועד חילוק ÷, ואיך הוא מוגדר?", a: "לשאילתות 'לכל'. A ÷ B הוא כל ערכי X ב-A כך שלכל ערך Y ב-B קיים זוג (X,Y) ב-A.", ex: "אפשר לממש בלי ÷ בעזרת הפרש, מכפלה והיטל." },
+  { id: "rax13", topic: "ra", w3: true, src: "הרצאה 3 · שבע השאילתות", q: "איזה אופרטור מתאים לכל ניסוח: 'בכל הפרויקטים', 'ללא תלויים', 'גם מנהל וגם בעל תלויים', 'באחד משני התנאים'?", a: "חילוק, הפרש, חיתוך ואיחוד, בהתאמה.", ex: "'יותר משני' דורש קיבוץ ו-COUNT. 'שמות וכתובות' דורש היטל." },
+  { id: "rax14", topic: "ra", w3: true, src: "הרצאה 3 · שאילתה 1", q: "מה סדר הפעולות בפתרון 'שמות וכתובות של עובדי מחלקת Research'?", a: "בחירה של המחלקה, צרוף לעובדים לפי מספר המחלקה, והיטל על שם פרטי, שם משפחה וכתובת.", ex: "πFname,Lname,Address(σDname='Research'(DEPARTMENT) ⋈ Dnumber=Dno EMPLOYEE)." },
+  { id: "rax15", topic: "ra", w3: true, src: "הרצאה 3 · Bag Semantics", q: "מה ההבדל בין Set ל-Bag, ולמה בבסיסי נתונים אמיתיים משתמשים ב-Bag?", a: "Bag (Multiset) יכול להכיל רשומות זהות יותר מפעם אחת, Set לא. ביטול כפילויות יקר חישובית, ולכן SQL לא מבצע אותו אוטומטית.", ex: "Select, Project ו-Join על Bags עובדים רשומה אחר רשומה." },
+  { id: "rax16", topic: "ra", w3: true, src: "הרצאה 3 · Bag Algebra", q: "מהן תוצאות איחוד, חיתוך והפרש על Bags A={1,2,1} ו-B={1,2,3,3}?", a: "איחוד: {1,1,1,2,2,3,3}. חיתוך: {1,2}. A − B: {1}.", ex: "איחוד סוכם מופעים, חיתוך לוקח מינימום, והפרש מחסיר את מספר המופעים." },
+  { id: "rax17", topic: "ra", w3: true, src: "הרצאה 3 · Bag Algebra", q: "איזה אופרטור מצמצם כפילויות ב-Bag, ומה תוצאתו על {(1,2),(3,4),(1,2)}?", a: "δ(R). התוצאה: {(1,2),(3,4)}.", ex: "R ∪ R = R מתקיים ב-Sets אך לא ב-Bags, שם כל רשומה תופיע פעמיים." },
+  { id: "rax18", topic: "ra", w3: true, src: "הרצאה 3 · תחשיב יחסים", q: "מה ההבדל בין אלגברה רלציונית לתחשיב יחסים?", a: "אלגברה היא פרוצדורלית (איך לחשב, סדרת פעולות). תחשיב הוא דקלרטיבי (מה לחשב, תנאי לוגי).", ex: "יכולת הביטוי של התחשיבים הבטוחים זהה לאלגברה (משפט Codd)." },
+  { id: "rax19", topic: "ra", w3: true, src: "הרצאה 3 · TRC ו-DRC", q: "מה ההבדל בין TRC ל-DRC?", a: "ב-TRC המשתנה מייצג שורה שלמה, כמו {t | w(t)}. ב-DRC המשתנים מייצגים ערכי תחום בודדים, כמו {<x1,…,xn> | w}.", ex: "ב-TRC ניגשים לערך עם t[A] או t.A." },
+  { id: "rax20", topic: "ra", w3: true, src: "הרצאה 3 · כמתים", q: "איך אומרים בתחשיב 'לכל פריט שקיים, יש אספקה של הספק', ומה קורה אם חסרה לספק אפילו אספקה אחת?", a: "∀ pid (Product(pid) ⇒ ∃ Delivery של הספק עם אותו pid). אם חסרה אספקה אחת, הספק לא יוחזר.", ex: "זהו התרגום של חילוק לתחשיב." },
+  { id: "rax21", topic: "ra", w3: true, src: "הרצאה 3 · כללי דה מורגן", q: "איך מנסחים ¬(∃x)P(x) באמצעות כמת אוניברסלי?", a: "(∀x)¬P(x).", ex: "לפי דה מורגן: NOT(A OR B) = NOT A AND NOT B, ולכן עובדים ללא תלויים אפשר לכתוב גם עם ∀." },
+  { id: "rax22", topic: "ra", w3: true, src: "הרצאה 3 · שאילתה היררכית", q: "האם באלגברה רלציונית קלאסית יש אופרטור רקורסיבי? איך פותרים שאלה היררכית כמו כל הכפופים של מנהל?", a: "אין. מפעילים שוב ושוב צירוף, הטלה ובחירה, ובכל צעד משתמשים בתוצאה הקודמת, עוצרים כשאין תוספות חדשות ומאחדים.", ex: "ב-SQL זה נפתר עם WITH RECURSIVE." },
+  { id: "prx1", topic: "prog", w6: true, src: "הרצאה 8 · ארכיטקטורה", q: "מה ההבדל בין ארכיטקטורת Client-Server לארכיטקטורת 3 שכבות?", a: "ב-3 שכבות נוסף שרת אפליקציה בין הלקוח לשרת מסד הנתונים. הוא מריץ את הלוגיקה העסקית ומתקשר עם הלקוח ועם ה-DB.", ex: "התקשורת בין שרת האפליקציה לשרת ה-DB נעשית באמצעות SQL." },
+  { id: "prx2", topic: "prog", w6: true, src: "הרצאה 8 · לוגיקה עסקית", q: "מה היתרונות של לוגיקה עסקית בשרת האפליקציה לעומת בשרת מסד הנתונים?", a: "באפליקציה: גמישות, קלות תחזוקה ובדיקות, וניידות בין סוגי DB. בשרת ה-DB: ביצועים גבוהים והפחתת תעבורת רשת.", ex: "הבחירה תלויה בביצועים, בניידות, בגודל הצוות ובסוג הלוגיקה." },
+  { id: "prx3", topic: "prog", w6: true, src: "הרצאה 8 · שלבי תכנות", q: "מהם שלושת השלבים בעבודה עם בסיס נתונים משרת האפליקציה?", a: "פתיחת חיבור, שליחת פקודות SQL וקבלת תוצאות, וסגירת החיבור.", ex: "סגירת החיבור משחררת משאבים בשרת." },
+  { id: "prx4", topic: "prog", w6: true, src: "הרצאה 8 · גישות", q: "מהן שלוש הגישות לשילוב SQL בשפת תכנות, ולאיזו שייכים JDBC, SQLJ ו-PL/pgSQL?", a: "ספרייה (JDBC, psycopg2), פקודות מוטמעות (SQLJ, ORM) ופרוצדורות מאוחסנות וטריגרים (PL/pgSQL).", ex: "ORM (כמו SQLAlchemy) הוא הדרך המודרנית לממש את רעיון ה-Embedded בפייתון." },
+  { id: "prx5", topic: "prog", w6: true, src: "הרצאה 8 · JDBC", q: "בגישת הספרייה (JDBC או DB-API), מתי מתגלות שגיאות בשאילתה, ולמה?", a: "בזמן ריצה בלבד, כי ה-SQL הוא סתם מחרוזת טקסט והקומפיילר לא מבין אותה.", ex: "ב-SQLJ הקומפיילר יכול לזהות שגיאות כבר בזמן קומפילציה, אבל נדרש Pre-compiler." },
+  { id: "prx6", topic: "prog", w6: true, src: "הרצאה 8 · פרוצדורות מאוחסנות", q: "מהם היתרונות והחסרונות של פרוצדורות מאוחסנות?", a: "יתרונות: שימוש חוזר, הפחתת תקשורת ברשת ושיפור אבטחה. חסרונות: תחביר שונה בכל DBMS, עומס על השרת וקושי בגרסאות ובבדיקות.", ex: "הלקוח לא חשוף לשאילתות הגולמיות." },
+  { id: "prx7", topic: "prog", w6: true, src: "הרצאה 8 · תחביר", q: "איך קוראים לפרוצדורה ואיך קוראים לפונקציה?", a: "פרוצדורה: CALL procedure_name(args). פונקציה: בתוך שאילתה, כמו SELECT fun_name(...).", ex: "פונקציה עם ערך סקלרי אפשר להכניס לכל מקום בשאילתה שמצפה לערך." },
+  { id: "prx8", topic: "prog", w6: true, src: "הרצאה 8 · טריגרים", q: "מהם שלושת המרכיבים של טריגר במודל ECA?", a: "אירוע (Event: INSERT, DELETE, UPDATE), תנאי (Condition, אופציונלי) ופעולה (Action).", ex: "אם לא צוין תנאי, הוא תמיד אמת והפעולה מתבצעת." },
+  { id: "prx9", topic: "prog", w6: true, src: "הרצאה 8 · טריגרים", q: "למה משמשים טריגרים, ומי מפעיל אותם?", a: "לביקורת (Audit), אכיפת אילוצים מורכבים, יצירת עמודות נגזרות ורישום אירועים. מפעיל אותם שרת מסד הנתונים אוטומטית, לא האפליקציה.", ex: "הם 'מחכים' לאירוע המתאים." },
+  { id: "prx10", topic: "prog", w6: true, src: "הרצאה 8 · בלוקים", q: "מה ההבדל בין בלוק אנונימי (DO) לבלוק בעל שם (CREATE FUNCTION)?", a: "בלוק אנונימי נבנה דינמית, מבוצע פעם אחת ואינו נשמר ב-DB. פונקציה או פרוצדורה נשמרות ואפשר לקרוא להן שוב.", ex: "סמן $$ מוקף את הגוף. חלק BEGIN...END חובה, DECLARE ו-EXCEPTION אופציונליים." },
+  { id: "prx11", topic: "prog", w6: true, src: "הרצאה 8 · משתנים", q: "מה עושים %TYPE ו-%ROWTYPE?", a: "%TYPE מגדיר משתנה מאותו סוג של עמודה בטבלה. %ROWTYPE מגדיר משתנה שמכיל שורה שלמה של טבלה.", ex: "RECORD דומה ל-%ROWTYPE אך המבנה נקבע בזמן ריצה." },
+  { id: "prx12", topic: "prog", w6: true, src: "הרצאה 8 · SELECT INTO", q: "מה קורה ב-SELECT INTO כשהשאילתה מחזירה יותר משורה אחת, ומה כשלא מוחזרת שורה?", a: "יותר משורה: תתרחש שגיאה. אפס שורות: המשתנים יהיו NULL.", ex: "SELECT INTO מתאים רק כשהשאילתה מחזירה שורה אחת." },
+  { id: "prx13", topic: "prog", w6: true, src: "הרצאה 8 · FOUND", q: "מה הערך ההתחלתי של FOUND ואיזו משמעות יש לו אחרי INSERT, UPDATE ו-DELETE?", a: "הוא מתחיל כ-false בכל קריאה לפונקציה. אחרי INSERT/UPDATE/DELETE הוא true אם לפחות שורה אחת הושפעה.", ex: "אחרי SELECT INTO הוא true אם הוחזרה שורה." },
+  { id: "prx14", topic: "prog", w6: true, src: "הרצאה 8 · מבני בקרה", q: "מה ההבדל בין EXIT ל-CONTINUE בלולאה ב-PL/pgSQL?", a: "EXIT יוצא מהלולאה. CONTINUE מדלג לאיטרציה הבאה.", ex: "ל-LOOP פשוט אין תנאי עצירה ולכן יוצאים ממנו עם EXIT WHEN." },
+  { id: "prx15", topic: "prog", w6: true, src: "הרצאה 8 · סוגי לולאות", q: "מהם ארבעת סוגי הלולאות ב-PL/pgSQL?", a: "LOOP (ללא תנאי), WHILE, FOR ו-FOREACH (על מערכים).", ex: "FOR יכולה לרוץ על טווח (גם REVERSE) או על תוצאות שאילתה." },
+  { id: "prx16", topic: "prog", w6: true, src: "הרצאה 8 · SQL דינמי", q: "למה משתמשים ב-EXECUTE ... USING ב-SQL דינמי?", a: "כדי להזריק ערכים ל-placeholders בזמן ריצה בצורה בטוחה מפני SQL Injection.", ex: "SQL דינמי מתוכנן מחדש בכל ביצוע, ולכן משתמשים בו רק כשהשאילתה אינה ידועה מראש." }
+);
 const TutPlaceholder = ({ w, onLectures, onTrivia }) => /* @__PURE__ */ React.createElement(Card, { className: "p-8 sm:p-10 text-center fade-in" }, /* @__PURE__ */ React.createElement("div", { className: "mx-auto w-14 h-14 rounded-2xl grid place-items-center bg-[var(--violet-soft)] text-[var(--violet)] mb-3" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 26 })), /* @__PURE__ */ React.createElement("div", { className: "kicker mb-1" }, "שבוע ", String(w.n).padStart(2, "0"), " · תרגול"), /* @__PURE__ */ React.createElement("h2", { className: "font-display text-[24px] leading-tight" }, "התרגול של שבוע ", w.n, " עוד לא הועלה"), /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-[15px] text-[var(--muted)] max-w-[56ch] mx-auto leading-relaxed" }, rt("כשמצגת התרגול תעלה, יופיעו כאן סיכום שלה וסימולציות של הקוד. בינתיים — ההרצאה של השבוע מלאה בתרגילים מודרכים, ובלשונית שאלות הבקיאות יש שאלות ממבחנים על החומר.")), /* @__PURE__ */ React.createElement("div", { className: "mt-5 flex flex-wrap justify-center gap-2" }, /* @__PURE__ */ React.createElement(Btn, { variant: "solid", onClick: onLectures }, /* @__PURE__ */ React.createElement(Presentation, { size: 16 }), " להרצאה של השבוע"), /* @__PURE__ */ React.createElement(Btn, { variant: "outline", onClick: onTrivia }, /* @__PURE__ */ React.createElement(Brain, { size: 16 }), " לשאלות הבקיאות")));
 const TutTabs = ({ TUTX, TUT, deck, setDeck }) => {
   const parts = TUTX && TUTX.parts ? Object.entries(TUTX.parts) : [["p1", TUT]];
   return /* @__PURE__ */ React.createElement("div", { className: "tabbar", role: "tablist", "aria-label": "תרגול" }, parts.map(([k, P2]) => /* @__PURE__ */ React.createElement("button", { key: k, type: "button", role: "tab", "aria-selected": TUT === P2, onClick: () => parts.length > 1 && setDeck(k), className: "tab", style: { "--tab-c": "var(--violet)" } }, /* @__PURE__ */ React.createElement("span", { className: "tab-ic" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 16 })), P2.tab, /* @__PURE__ */ React.createElement("span", { className: "tab-sub hidden sm:inline" }, "· ", P2.sub))));
 };
 const GEM_KEY = "db-gemini-key";
-const GEM_MODEL = "gemini-2.5-flash";
+const GEM_MODEL_KEY = "db-gemini-model";
+const GEM_MODELS = ["gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const gemBase = "https://generativelanguage.googleapis.com/v1beta/";
+const cleanKey = (k) => (k || "").replace(/[\s"'`“”]/g, "").replace(/[^\x21-\x7e]/g, "");
 const GEM_URL = "https://aistudio.google.com/apikey";
 const tutorRules = `אתה מורה פרטי לקורס "בסיסי נתונים" באוניברסיטה. ענה תמיד בעברית ברורה, בגובה העיניים של סטודנט מתחיל, קצר וממוקד (עד כ-200 מילים אלא אם ביקשו הרחבה). השתמש בדוגמאות קטנות ובקוד SQL או אלגברה רלציונית כשמתאים. כשהסטודנט מבקש תרגול, שאל שאלה ואל תגלה את התשובה עד שינסה. אם שאלה לא קשורה לחומר, החזר בעדינות לנושא. התבסס קודם על ההקשר שמצורף: זה התוכן שהסטודנט רואה כרגע על המסך. אם ההקשר לא מספיק, אמור זאת ועזור מהידע הכללי שלך. אל תמציא מספרי שקפים.`;
 const mdHtml = (t) => {
@@ -9067,13 +9136,17 @@ const getScreenContext = () => {
 הטקסט שמוצג כרגע על המסך:
 ${txt}` };
 };
-const askGemini = async (key, history, ctxLong, signal) => {
-  const body = {
-    systemInstruction: { parts: [{ text: tutorRules + "\n\n--- ההקשר הנוכחי ---\n" + ctxLong }] },
-    contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] })),
-    generationConfig: { temperature: 0.5, maxOutputTokens: 1400 }
-  };
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEM_MODEL}:generateContent`, { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+const gemCall = async (model, key, body, signal) => {
+  let r;
+  try {
+    r = await fetch(gemBase + "models/" + model + ":generateContent", { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+  } catch (x) {
+    if (x.name === "AbortError") throw x;
+    const e = new Error("network");
+    e.status = -1;
+    e.detail = x.message;
+    throw e;
+  }
   if (!r.ok) {
     const e = new Error("http");
     e.status = r.status;
@@ -9086,8 +9159,57 @@ const askGemini = async (key, history, ctxLong, signal) => {
   const j = await r.json();
   const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
   const text = parts ? parts.map((p) => p.text || "").join("") : "";
-  if (!text) throw Object.assign(new Error("empty"), { status: 0 });
+  if (!text) throw Object.assign(new Error("empty"), { status: 0, detail: j.promptFeedback && j.promptFeedback.blockReason || "" });
   return text;
+};
+const listModels = async (key) => {
+  try {
+    const r = await fetch(gemBase + "models?pageSize=200", { headers: { "x-goog-api-key": key } });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(m.name) && !/image|tts|live|audio|embed|robot|computer|omni|preview/.test(m.name)).map((m) => m.name.replace("models/", "")).sort().reverse();
+  } catch (x) {
+    return [];
+  }
+};
+const askGemini = async (key, history, ctxLong, signal) => {
+  const body = {
+    systemInstruction: { parts: [{ text: tutorRules + "\n\n--- ההקשר הנוכחי ---\n" + ctxLong }] },
+    contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] })),
+    generationConfig: { maxOutputTokens: 3e3 }
+  };
+  let saved = "";
+  try {
+    saved = localStorage.getItem(GEM_MODEL_KEY) || "";
+  } catch (x) {
+  }
+  const tried = /* @__PURE__ */ new Set();
+  let last;
+  const attempt = async (m) => {
+    if (tried.has(m)) return null;
+    tried.add(m);
+    try {
+      const t = await gemCall(m, key, body, signal);
+      try {
+        localStorage.setItem(GEM_MODEL_KEY, m);
+      } catch (x) {
+      }
+      return t;
+    } catch (e) {
+      if (e.name === "AbortError" || [400, 401, 403, 429, -1].includes(e.status)) throw e;
+      last = e;
+      return null;
+    }
+  };
+  for (const m of [saved, ...GEM_MODELS].filter(Boolean)) {
+    const t = await attempt(m);
+    if (t) return t;
+  }
+  for (const m of await listModels(key)) {
+    const t = await attempt(m);
+    if (t) return t;
+  }
+  throw last || Object.assign(new Error("none"), { status: 404 });
 };
 const TUT_CSS = `
 .tt-fab{position:fixed;z-index:60;left:18px;bottom:18px;display:flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink,#fff);border:0;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);font-weight:600;cursor:pointer;font-size:14px}
@@ -9204,7 +9326,7 @@ const TutorWidget = ({ week, tab, deck }) => {
     }
   };
   const connect = async () => {
-    const k = keyIn.trim();
+    const k = cleanKey(keyIn);
     if (!k) return;
     setChecking(true);
     setSetupMsg("");
@@ -9217,7 +9339,7 @@ const TutorWidget = ({ week, tab, deck }) => {
       setKey(k);
       setKeyIn("");
     } catch (e) {
-      setSetupMsg(e.status === 400 || e.status === 403 ? "המפתח לא התקבל. ודאו שהעתקתם אותו במלואו." : e.status === 429 ? "המפתח תקין אך הגעתם למגבלת השימוש כרגע. נסו שוב בעוד דקה." : "לא הצלחתי להתחבר. בדקו חיבור לאינטרנט ונסו שוב.");
+      setSetupMsg(e.status === 400 || e.status === 401 || e.status === 403 ? "המפתח לא התקבל. ודאו שהעתקתם אותו במלואו. (" + (e.detail || e.status) + ")" : e.status === 429 ? "המפתח תקין אך הגעתם למגבלת השימוש כרגע. נסו שוב בעוד דקה." : e.status === -1 ? "אין תקשורת עם Google. בדקו חיבור לאינטרנט, חוסם פרסומות או VPN. (" + (e.detail || "") + ")" : "המפתח נקלט אבל אף מודל של Gemini לא ענה. (" + (e.status || "") + " " + (e.detail || "") + ")");
     } finally {
       setChecking(false);
     }
@@ -9251,10 +9373,10 @@ const TutorWidget = ({ week, tab, deck }) => {
       setMsgs([...history, { role: "assistant", text: ans }]);
     } catch (e) {
       if (e.name === "AbortError") setMsgs(history);
-      else if (e.status === 400 || e.status === 403) {
+      else if (e.status === 400 || e.status === 401 || e.status === 403) {
         setMsgs([...history, { role: "assistant", text: "המפתח של Gemini לא מתקבל יותר. לחצו על סמל המפתח למעלה כדי לחבר מחדש." }]);
       } else if (e.status === 429) setMsgs([...history, { role: "assistant", text: "הגעתם למגבלת השימוש החינמית של Gemini כרגע. נסו שוב בעוד דקה." }]);
-      else setMsgs([...history, { role: "assistant", text: "החיבור נקטע. אפשר לשלוח שוב." }]);
+      else setMsgs([...history, { role: "assistant", text: "החיבור נקטע. אפשר לשלוח שוב. (" + (e.detail || e.status || e.message) + ")" }]);
     } finally {
       setBusy(false);
       ctlRef.current = null;
