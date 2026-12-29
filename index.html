@@ -2430,11 +2430,13 @@ const SectionGroup = ({ children, pages, pdfSrc, resetKey, showPdf = true }) => 
   useEffect(() => {
     if (!pdfSrc) return;
     const h = (e) => {
-      if (e.detail.src !== pdfSrc || Date.now() < lockRef.current) return;
+      if (e.detail.src !== pdfSrc) return;
+      // while a jump is still scrolling, keep ignoring the slides it passes
+      if (Date.now() < lockRef.current) { lockRef.current = Math.max(lockRef.current, Date.now() + 300); return; }
       const p = e.detail.page;
       let best = -1, bs = -1;
       pages.forEach((pg, i) => { const sl = slidesRef.current[pg.id]; if (sl && sl[0] <= p && sl[0] > bs) { bs = sl[0]; best = i; } });
-      if (best >= 0) setIdx((c) => c === best ? c : best);
+      if (best >= 0) setIdx((c) => { const cs = slidesRef.current[pages[c] && pages[c].id]; return cs && cs[0] === bs ? c : best; });
     };
     window.addEventListener("db-pdf-page", h);
     return () => window.removeEventListener("db-pdf-page", h);
@@ -9127,7 +9129,7 @@ const TutTabs = ({ TUTX, TUT, deck, setDeck }) => {
 };
 const GEM_KEY = "db-gemini-key";
 const GEM_MODEL_KEY = "db-gemini-model";
-const GEM_MODELS = ["gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const GEM_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
 const gemBase = "https://generativelanguage.googleapis.com/v1beta/";
 const cleanKey = (k) => (k || "").replace(/[\s"'`“”]/g, "").replace(/[^\x21-\x7e]/g, "");
 const GEM_URL = "https://aistudio.google.com/apikey";
@@ -9176,7 +9178,14 @@ const fetchT = async (url, opts, ms, outer) => {
     else outer.addEventListener("abort", onAbort);
   }
   try {
-    return await fetch(url, { ...opts, signal: ctl.signal });
+    const r = await fetch(url, { ...opts, signal: ctl.signal });
+    const t2 = await r.text();
+    let json = null;
+    try {
+      json = JSON.parse(t2);
+    } catch (x) {
+    }
+    return { status: r.status, json };
   } catch (x) {
     if (timedOut) throw Object.assign(new Error("timeout"), { status: -2, detail: "לא התקבלה תשובה בזמן" });
     if (x.name === "AbortError") throw x;
@@ -9193,25 +9202,81 @@ const errDetail = async (r) => {
     return "";
   }
 };
-const gemCall = async (model, key, body, signal) => {
-  const r = await fetchT(gemBase + "models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) }, 45e3, signal);
-  if (!r.ok) throw Object.assign(new Error("http"), { status: r.status, detail: await errDetail(r) });
-  const j = await r.json();
-  const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
-  const text = parts ? parts.map((p) => p.text || "").join("") : "";
-  if (!text) throw Object.assign(new Error("empty"), { status: 0, detail: j.promptFeedback && j.promptFeedback.blockReason || "" });
-  return text;
+const isKeyErr = (e) => e.status === 401 || e.status === 403 || e.status === 400 && /api.?key/i.test(e.detail || "");
+const thinkCfg = (model) => /gemini-(1|2\.0)/.test(model) ? null : /gemini-2\.5/.test(model) ? { thinkingBudget: /pro/.test(model) ? 128 : 0 } : { thinkingLevel: "LOW" };
+const gemStream = async (model, key, body, think, signal, onText, firstMs, nextMs) => {
+  const ctl = new AbortController();
+  let timedOut = false, timer, text = "", finish = "", blocked = "";
+  const arm = (ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timedOut = true;
+      ctl.abort();
+    }, ms);
+  };
+  const onAbort = () => ctl.abort();
+  if (signal.aborted) ctl.abort();
+  else signal.addEventListener("abort", onAbort);
+  const take = (line) => {
+    if (!line.startsWith("data:")) return;
+    let j;
+    try {
+      j = JSON.parse(line.slice(5));
+    } catch (x) {
+      return;
+    }
+    if (j.error) throw Object.assign(new Error("http"), { status: j.error.code || 500, detail: j.error.message });
+    if (j.promptFeedback && j.promptFeedback.blockReason) blocked = j.promptFeedback.blockReason;
+    const c = j.candidates && j.candidates[0];
+    if (!c) return;
+    if (c.finishReason) finish = c.finishReason;
+    const add = (c.content && c.content.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (add) {
+      text += add;
+      onText(text);
+    }
+  };
+  try {
+    arm(firstMs);
+    const cfg = { ...body.generationConfig };
+    const th = think && thinkCfg(model);
+    if (th) cfg.thinkingConfig = th;
+    const r = await fetch(gemBase + "models/" + model + ":streamGenerateContent?alt=sse", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ ...body, generationConfig: cfg }) });
+    if (!r.ok) throw Object.assign(new Error("http"), { status: r.status, detail: await errDetail(r) });
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    for (; ; ) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split(/\r?\n/);
+      buf = lines.pop();
+      lines.forEach(take);
+      arm(text ? nextMs : firstMs);
+    }
+    take(buf);
+    if (!text) throw Object.assign(new Error("empty"), { status: 0, detail: blocked || finish || "תשובה ריקה" });
+    return finish === "MAX_TOKENS" ? text + '\n\n(התשובה נקטעה כי היא ארוכה. אפשר לכתוב "תמשיך".)' : text;
+  } catch (x) {
+    if (signal.aborted) throw Object.assign(new Error("abort"), { name: "AbortError", partial: text });
+    if (text) return text + '\n\n(החיבור נקטע באמצע התשובה. אפשר לכתוב "תמשיך".)';
+    if (timedOut) throw Object.assign(new Error("timeout"), { status: -2, detail: "לא התקבלה תשובה בזמן" });
+    if (x.status === void 0) throw Object.assign(new Error("network"), { status: -1, detail: x.message });
+    throw x;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", onAbort);
+  }
 };
 const pickModels = (list) => {
   const ok = list.filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace("models/", "")).filter((n) => /^gemini-.*flash/.test(n) && !/image|tts|live|audio|embed|robot|computer|omni|thinking|exp/.test(n));
-  const stable = ok.filter((n) => !/preview/.test(n)).sort().reverse();
-  const latest = ok.filter((n) => /-latest$/.test(n));
-  return [.../* @__PURE__ */ new Set([...latest, ...stable, ...ok.sort().reverse()])];
+  const lite = (n) => /lite/.test(n) ? 1 : 0, order = (l) => l.sort((x, y) => lite(x) - lite(y) || (x < y ? 1 : -1));
+  return [.../* @__PURE__ */ new Set([...order(ok.filter((n) => /-latest$/.test(n))), ...order(ok.filter((n) => !/preview/.test(n))), ...order(ok)])];
 };
 const checkKey = async (key) => {
   const r = await fetchT(gemBase + "models?pageSize=200", { headers: { "x-goog-api-key": key } }, 15e3);
-  if (!r.ok) throw Object.assign(new Error("http"), { status: r.status, detail: await errDetail(r) });
-  return pickModels((await r.json()).models || []);
+  if (r.status !== 200) throw Object.assign(new Error("http"), { status: r.status, detail: r.json && r.json.error ? r.json.error.message : "" });
+  return pickModels(r.json && r.json.models || []);
 };
 const listModels = async (key) => {
   try {
@@ -9220,44 +9285,54 @@ const listModels = async (key) => {
     return [];
   }
 };
-const askGemini = async (key, history, ctxLong, signal) => {
+const ASK_MS = 6e4;
+const askGemini = async (key, history, ctxLong, signal, onText, onStatus) => {
   const body = {
     systemInstruction: { parts: [{ text: tutorRules + "\n\n--- ההקשר הנוכחי ---\n" + ctxLong }] },
     contents: history.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text }] })),
-    generationConfig: { maxOutputTokens: 3e3 }
+    generationConfig: { maxOutputTokens: 8192 }
+  };
+  const store = (v) => {
+    try {
+      v ? localStorage.setItem(GEM_MODEL_KEY, v) : localStorage.removeItem(GEM_MODEL_KEY);
+    } catch (x) {
+    }
   };
   let saved = "";
   try {
     saved = localStorage.getItem(GEM_MODEL_KEY) || "";
   } catch (x) {
   }
-  const tried = /* @__PURE__ */ new Set();
-  let last;
+  const end = Date.now() + ASK_MS, tried = /* @__PURE__ */ new Set();
+  let last, quota;
   const attempt = async (m) => {
-    if (tried.has(m)) return null;
+    if (tried.has(m) || end - Date.now() < 3e3) return null;
+    if (tried.size) onStatus("המודל הקודם לא ענה, מנסה מודל אחר…");
     tried.add(m);
-    try {
-      const t = await gemCall(m, key, body, signal);
+    for (const think of [true, false]) {
       try {
-        localStorage.setItem(GEM_MODEL_KEY, m);
-      } catch (x) {
+        const t = await gemStream(m, key, body, think, signal, onText, Math.min(2e4, end - Date.now()), 2e4);
+        store(m);
+        return t;
+      } catch (e) {
+        if (e.name === "AbortError" || e.status === -1 || isKeyErr(e)) throw e;
+        last = e;
+        if (e.status === 429) quota = e;
+        if (m === saved) store("");
+        if (e.status === 400 && think) continue;
+        return null;
       }
-      return t;
-    } catch (e) {
-      if (e.name === "AbortError" || [401, 403, 429, -1].includes(e.status) || e.status === 400 && /api key|API_KEY/i.test(e.detail || "")) throw e;
-      last = e;
-      return null;
     }
   };
   for (const m of [saved, ...GEM_MODELS].filter(Boolean)) {
     const t = await attempt(m);
     if (t) return t;
   }
-  for (const m of await listModels(key)) {
+  if (end - Date.now() > 3e3) for (const m of await listModels(key)) {
     const t = await attempt(m);
     if (t) return t;
   }
-  throw last || Object.assign(new Error("none"), { status: 404 });
+  throw quota || last || Object.assign(new Error("none"), { status: 404 });
 };
 const TUT_CSS = `
 .tt-fab{position:fixed;z-index:60;left:18px;bottom:18px;display:flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink,#fff);border:0;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);font-weight:600;cursor:pointer;font-size:14px}
@@ -9310,6 +9385,14 @@ const TutorWidget = ({ week, tab, deck }) => {
   const [msgs, setMsgs] = useState([{ role: "assistant", text: "היי! אני המורה הפרטי שלך. אני רואה על איזה חלק אתה נמצא, אז אפשר פשוט לשאול 'מה זה?' או 'תסביר לי את זה'. אפשר גם להקליד בקול עם המיקרופון." }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stat, setStat] = useState("");
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    setSecs(0);
+    const t0 = Date.now(), t = setInterval(() => setSecs(Math.round((Date.now() - t0) / 1e3)), 1e3);
+    return () => clearInterval(t);
+  }, [busy]);
   const [rec, setRec] = useState(false);
   const [micMsg, setMicMsg] = useState("");
   const [ctxShort, setCtxShort] = useState("");
@@ -9416,19 +9499,23 @@ const TutorWidget = ({ week, tab, deck }) => {
     const history = [...msgs, { role: "user", text: t }];
     setMsgs([...history, { role: "assistant", text: "", pending: true }]);
     setBusy(true);
+    setStat("");
     const ctl = new AbortController();
     ctlRef.current = ctl;
-    const turns = history.slice(1).slice(-10);
+    const turns = history.slice(1).filter((m) => !m.err).slice(-10);
     while (turns.length && turns[0].role !== "user") turns.shift();
     try {
-      const ans = await askGemini(key, turns, getScreenContext().long, ctl.signal);
+      const ans = await askGemini(key, turns, getScreenContext().long, ctl.signal, (tx) => setMsgs([...history, { role: "assistant", text: tx }]), setStat);
       setMsgs([...history, { role: "assistant", text: ans }]);
     } catch (e) {
-      if (e.name === "AbortError") setMsgs(history);
-      else if (e.status === 400 || e.status === 401 || e.status === 403) {
-        setMsgs([...history, { role: "assistant", text: "המפתח של Gemini לא מתקבל יותר. לחצו על סמל המפתח למעלה כדי לחבר מחדש." }]);
-      } else if (e.status === 429) setMsgs([...history, { role: "assistant", text: "הגעתם למגבלת השימוש החינמית של Gemini כרגע. נסו שוב בעוד דקה." }]);
-      else setMsgs([...history, { role: "assistant", text: "החיבור נקטע. אפשר לשלוח שוב. (" + (e.detail || e.status || e.message) + ")" }]);
+      const say = (tx) => setMsgs([...history, { role: "assistant", text: tx, err: true }]);
+      const why = e.detail ? "\n\nפירוט מ-Google: " + e.detail : "";
+      if (e.name === "AbortError") setMsgs(e.partial ? [...history, { role: "assistant", text: e.partial }] : history);
+      else if (isKeyErr(e)) say("Google לא מקבלת את המפתח. לחצו על סמל המפתח למעלה כדי לחבר מחדש." + why);
+      else if (e.status === 429) say("הגעתם למגבלת השימוש החינמית של Gemini. נסו שוב בעוד דקה, ואם זה חוזר, מחר." + why);
+      else if (e.status === -2) say("Google לא ענתה בזמן. נסו לשלוח שוב.");
+      else if (e.status === -1) say("הדפדפן לא הצליח להגיע ל-Google. בדקו חיבור לאינטרנט, חוסם פרסומות או VPN. אם פתחתם את הדף מתוך Claude, החיבור חסום שם: פתחו את yoeldavi.github.io/Db-site." + why);
+      else say("Gemini לא החזיר תשובה. נסו לשלוח שוב." + why);
     } finally {
       setBusy(false);
       ctlRef.current = null;
@@ -9436,7 +9523,7 @@ const TutorWidget = ({ week, tab, deck }) => {
   };
   const chips = ["הסבר לי את החלק הזה בפשטות", "תן לי אנלוגיה מהחיים", "בחן אותי בשאלה אמריקאית", "איפה סטודנטים בדרך כלל טועים כאן?"];
   if (!open) return /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-fab", onClick: () => setOpen(true), "aria-label": "פתיחת המורה הפרטי" }, /* @__PURE__ */ React.createElement("span", { className: "ic" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_SPARK, size: 16 })), "המורה הפרטי");
-  return /* @__PURE__ */ React.createElement("section", { className: "tt-box", role: "dialog", "aria-label": "המורה הפרטי", dir: "rtl" }, /* @__PURE__ */ React.createElement("style", null, TUT_CSS), /* @__PURE__ */ React.createElement("div", { className: "tt-head" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_SPARK }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "המורה הפרטי · Gemini"), /* @__PURE__ */ React.createElement("div", { className: "tt-ctx" }, "ההקשר: ", ctxShort || "…")), key && /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn", style: { width: 32, height: 32, background: "rgba(255,255,255,.2)", color: "inherit", border: 0 }, onClick: disconnect, title: "ניתוק או החלפת מפתח Gemini", "aria-label": "החלפת מפתח" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_KEY, size: 15 })), /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn", style: { width: 32, height: 32, background: "rgba(255,255,255,.2)", color: "inherit", border: 0 }, onClick: () => setOpen(false), "aria-label": "סגירה" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_X, size: 16 }))), !key ? /* @__PURE__ */ React.createElement("div", { className: "tt-setup" }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 16 } }, "בוא נחבר את Gemini"), /* @__PURE__ */ React.createElement("div", null, "המורה הפרטי משתמש ב-Gemini של Google, בחינם. צריך לעשות את זה פעם אחת בלבד:"), /* @__PURE__ */ React.createElement("ol", { style: { paddingInlineStart: 20, margin: 0 } }, /* @__PURE__ */ React.createElement("li", null, "לחצו על הכפתור למטה. תיפתח הדף של Google AI Studio."), /* @__PURE__ */ React.createElement("li", null, "היכנסו עם חשבון Google ולחצו Create API key, ואז העתיקו את המפתח."), /* @__PURE__ */ React.createElement("li", null, 'חזרו לכאן, הדביקו אותו בתיבה ולחצו "חיבור".')), /* @__PURE__ */ React.createElement("a", { className: "tt-link", href: GEM_URL, target: "_blank", rel: "noopener noreferrer" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_KEY, size: 16 }), "פתיחת Google AI Studio"), /* @__PURE__ */ React.createElement("input", { value: keyIn, onChange: (e) => setKeyIn(e.target.value), placeholder: "AIza...", "aria-label": "Gemini API key", autoComplete: "off", spellCheck: false, onKeyDown: (e) => e.key === "Enter" && connect() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn pri", style: { width: "auto", padding: "0 16px", fontWeight: 700 }, disabled: !keyIn.trim() || checking, onClick: connect }, checking ? "בודק…" : "חיבור"), setupMsg && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--red)" }, role: "status" }, setupMsg), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)" } }, "המפתח נשמר רק בדפדפן שלך (localStorage) ונשלח רק אל Google. אל תשתפו אותו עם אחרים.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "tt-msgs", ref: listRef, "aria-live": "polite" }, msgs.map((m, k) => /* @__PURE__ */ React.createElement("div", { key: k, className: "tt-msg " + m.role }, m.pending ? /* @__PURE__ */ React.createElement("span", { className: "tt-dots" }, /* @__PURE__ */ React.createElement("i", null), /* @__PURE__ */ React.createElement("i", null), /* @__PURE__ */ React.createElement("i", null)) : m.role === "assistant" ? /* @__PURE__ */ React.createElement("span", { dangerouslySetInnerHTML: { __html: mdHtml(m.text) } }) : m.text))), /* @__PURE__ */ React.createElement("div", { className: "tt-chips" }, chips.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "tt-chip", disabled: busy, onClick: () => send(c) }, c))), (rec || micMsg) && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 14px 6px", fontSize: 12.5, color: micMsg ? "var(--red)" : "var(--accent)" }, role: "status" }, micMsg || "🎙 מקשיב… דברו בעברית, ולחצו שוב על המיקרופון לעצירה."), /* @__PURE__ */ React.createElement("form", { className: "tt-comp", onSubmit: (e) => {
+  return /* @__PURE__ */ React.createElement("section", { className: "tt-box", role: "dialog", "aria-label": "המורה הפרטי", dir: "rtl" }, /* @__PURE__ */ React.createElement("style", null, TUT_CSS), /* @__PURE__ */ React.createElement("div", { className: "tt-head" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_SPARK }), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 0 } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "המורה הפרטי · Gemini"), /* @__PURE__ */ React.createElement("div", { className: "tt-ctx" }, "ההקשר: ", ctxShort || "…")), key && /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn", style: { width: 32, height: 32, background: "rgba(255,255,255,.2)", color: "inherit", border: 0 }, onClick: disconnect, title: "ניתוק או החלפת מפתח Gemini", "aria-label": "החלפת מפתח" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_KEY, size: 15 })), /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn", style: { width: 32, height: 32, background: "rgba(255,255,255,.2)", color: "inherit", border: 0 }, onClick: () => setOpen(false), "aria-label": "סגירה" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_X, size: 16 }))), !key ? /* @__PURE__ */ React.createElement("div", { className: "tt-setup" }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700, fontSize: 16 } }, "בוא נחבר את Gemini"), /* @__PURE__ */ React.createElement("div", null, "המורה הפרטי משתמש ב-Gemini של Google, בחינם. צריך לעשות את זה פעם אחת בלבד:"), /* @__PURE__ */ React.createElement("ol", { style: { paddingInlineStart: 20, margin: 0 } }, /* @__PURE__ */ React.createElement("li", null, "לחצו על הכפתור למטה. תיפתח הדף של Google AI Studio."), /* @__PURE__ */ React.createElement("li", null, "היכנסו עם חשבון Google ולחצו Create API key, ואז העתיקו את המפתח."), /* @__PURE__ */ React.createElement("li", null, 'חזרו לכאן, הדביקו אותו בתיבה ולחצו "חיבור".')), /* @__PURE__ */ React.createElement("a", { className: "tt-link", href: GEM_URL, target: "_blank", rel: "noopener noreferrer" }, /* @__PURE__ */ React.createElement(SvgI, { d: IC_KEY, size: 16 }), "פתיחת Google AI Studio"), /* @__PURE__ */ React.createElement("input", { value: keyIn, onChange: (e) => setKeyIn(e.target.value), placeholder: "AIza...", "aria-label": "Gemini API key", autoComplete: "off", spellCheck: false, onKeyDown: (e) => e.key === "Enter" && connect() }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "tt-btn pri", style: { width: "auto", padding: "0 16px", fontWeight: 700 }, disabled: !keyIn.trim() || checking, onClick: connect }, checking ? "בודק…" : "חיבור"), setupMsg && /* @__PURE__ */ React.createElement("div", { style: { color: "var(--red)" }, role: "status" }, setupMsg), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12.5, color: "var(--muted)" } }, "המפתח נשמר רק בדפדפן שלך (localStorage) ונשלח רק אל Google. אל תשתפו אותו עם אחרים.")) : /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "tt-msgs", ref: listRef, "aria-live": "polite" }, msgs.map((m, k) => /* @__PURE__ */ React.createElement("div", { key: k, className: "tt-msg " + m.role }, m.pending ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "tt-dots" }, /* @__PURE__ */ React.createElement("i", null), /* @__PURE__ */ React.createElement("i", null), /* @__PURE__ */ React.createElement("i", null)), (stat || secs > 2) && /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "var(--muted)" } }, stat || "חושב…", " ", secs, " שנ׳")) : m.role === "assistant" ? /* @__PURE__ */ React.createElement("span", { dangerouslySetInnerHTML: { __html: mdHtml(m.text) } }) : m.text))), /* @__PURE__ */ React.createElement("div", { className: "tt-chips" }, chips.map((c) => /* @__PURE__ */ React.createElement("button", { key: c, type: "button", className: "tt-chip", disabled: busy, onClick: () => send(c) }, c))), (rec || micMsg) && /* @__PURE__ */ React.createElement("div", { style: { padding: "0 14px 6px", fontSize: 12.5, color: micMsg ? "var(--red)" : "var(--accent)" }, role: "status" }, micMsg || "🎙 מקשיב… דברו בעברית, ולחצו שוב על המיקרופון לעצירה."), /* @__PURE__ */ React.createElement("form", { className: "tt-comp", onSubmit: (e) => {
     e.preventDefault();
     send(input);
   } }, /* @__PURE__ */ React.createElement("textarea", { rows: "1", value: input, placeholder: "שאלו כל דבר על החומר…", "aria-label": "שאלה למורה", onChange: (e) => setInput(e.target.value), onKeyDown: (e) => {
@@ -11511,5 +11598,6 @@ function App() {
 ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
 
 </script>
+<script src="moodle-files.js" defer></script>
 </body>
 </html>
