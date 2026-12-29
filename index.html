@@ -9136,38 +9136,59 @@ const getScreenContext = () => {
 הטקסט שמוצג כרגע על המסך:
 ${txt}` };
 };
-const gemCall = async (model, key, body, signal) => {
-  let r;
+const fetchT = async (url, opts, ms, outer) => {
+  const ctl = new AbortController();
+  let timedOut = false;
+  const t = setTimeout(() => {
+    timedOut = true;
+    ctl.abort();
+  }, ms);
+  const onAbort = () => ctl.abort();
+  if (outer) {
+    if (outer.aborted) ctl.abort();
+    else outer.addEventListener("abort", onAbort);
+  }
   try {
-    r = await fetch(gemBase + "models/" + model + ":generateContent", { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
+    return await fetch(url, { ...opts, signal: ctl.signal });
   } catch (x) {
+    if (timedOut) throw Object.assign(new Error("timeout"), { status: -2, detail: "לא התקבלה תשובה בזמן" });
     if (x.name === "AbortError") throw x;
-    const e = new Error("network");
-    e.status = -1;
-    e.detail = x.message;
-    throw e;
+    throw Object.assign(new Error("network"), { status: -1, detail: x.message });
+  } finally {
+    clearTimeout(t);
+    if (outer) outer.removeEventListener("abort", onAbort);
   }
-  if (!r.ok) {
-    const e = new Error("http");
-    e.status = r.status;
-    try {
-      e.detail = (await r.json()).error.message;
-    } catch (x) {
-    }
-    throw e;
+};
+const errDetail = async (r) => {
+  try {
+    return (await r.json()).error.message;
+  } catch (x) {
+    return "";
   }
+};
+const gemCall = async (model, key, body, signal) => {
+  const r = await fetchT(gemBase + "models/" + model + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) }, 45e3, signal);
+  if (!r.ok) throw Object.assign(new Error("http"), { status: r.status, detail: await errDetail(r) });
   const j = await r.json();
   const parts = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts;
   const text = parts ? parts.map((p) => p.text || "").join("") : "";
   if (!text) throw Object.assign(new Error("empty"), { status: 0, detail: j.promptFeedback && j.promptFeedback.blockReason || "" });
   return text;
 };
+const pickModels = (list) => {
+  const ok = list.filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace("models/", "")).filter((n) => /^gemini-.*flash/.test(n) && !/image|tts|live|audio|embed|robot|computer|omni|thinking|exp/.test(n));
+  const stable = ok.filter((n) => !/preview/.test(n)).sort().reverse();
+  const latest = ok.filter((n) => /-latest$/.test(n));
+  return [.../* @__PURE__ */ new Set([...latest, ...stable, ...ok.sort().reverse()])];
+};
+const checkKey = async (key) => {
+  const r = await fetchT(gemBase + "models?pageSize=200", { headers: { "x-goog-api-key": key } }, 15e3);
+  if (!r.ok) throw Object.assign(new Error("http"), { status: r.status, detail: await errDetail(r) });
+  return pickModels((await r.json()).models || []);
+};
 const listModels = async (key) => {
   try {
-    const r = await fetch(gemBase + "models?pageSize=200", { headers: { "x-goog-api-key": key } });
-    if (!r.ok) return [];
-    const j = await r.json();
-    return (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(m.name) && !/image|tts|live|audio|embed|robot|computer|omni|preview/.test(m.name)).map((m) => m.name.replace("models/", "")).sort().reverse();
+    return await checkKey(key);
   } catch (x) {
     return [];
   }
@@ -9196,7 +9217,7 @@ const askGemini = async (key, history, ctxLong, signal) => {
       }
       return t;
     } catch (e) {
-      if (e.name === "AbortError" || [400, 401, 403, 429, -1].includes(e.status)) throw e;
+      if (e.name === "AbortError" || [401, 403, 429, -1].includes(e.status) || e.status === 400 && /api key|API_KEY/i.test(e.detail || "")) throw e;
       last = e;
       return null;
     }
@@ -9331,7 +9352,11 @@ const TutorWidget = ({ week, tab, deck }) => {
     setChecking(true);
     setSetupMsg("");
     try {
-      await askGemini(k, [{ role: "user", text: "ענה במילה אחת: מוכן" }], "בדיקת חיבור");
+      const ms = await checkKey(k);
+      try {
+        localStorage.setItem(GEM_MODEL_KEY, ms[0] || "");
+      } catch (e) {
+      }
       try {
         localStorage.setItem(GEM_KEY, k);
       } catch (e) {
@@ -9339,7 +9364,7 @@ const TutorWidget = ({ week, tab, deck }) => {
       setKey(k);
       setKeyIn("");
     } catch (e) {
-      setSetupMsg(e.status === 400 || e.status === 401 || e.status === 403 ? "המפתח לא התקבל. ודאו שהעתקתם אותו במלואו. (" + (e.detail || e.status) + ")" : e.status === 429 ? "המפתח תקין אך הגעתם למגבלת השימוש כרגע. נסו שוב בעוד דקה." : e.status === -1 ? "אין תקשורת עם Google. בדקו חיבור לאינטרנט, חוסם פרסומות או VPN. (" + (e.detail || "") + ")" : "המפתח נקלט אבל אף מודל של Gemini לא ענה. (" + (e.status || "") + " " + (e.detail || "") + ")");
+      setSetupMsg(e.status === 400 || e.status === 401 || e.status === 403 ? "המפתח לא התקבל. ודאו שהעתקתם אותו במלואו. (" + (e.detail || e.status) + ")" : e.status === -2 ? "Google לא ענתה בזמן. נסו שוב בעוד רגע." : e.status === 429 ? "המפתח תקין אך הגעתם למגבלת השימוש כרגע. נסו שוב בעוד דקה." : e.status === -1 ? "אין תקשורת עם Google. בדקו חיבור לאינטרנט, חוסם פרסומות או VPN. (" + (e.detail || "") + ")" : "המפתח נקלט אבל אף מודל של Gemini לא ענה. (" + (e.status || "") + " " + (e.detail || "") + ")");
     } finally {
       setChecking(false);
     }
