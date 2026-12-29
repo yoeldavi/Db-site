@@ -9311,7 +9311,7 @@ const askGemini = async (key, history, ctxLong, signal, onText, onStatus) => {
     tried.add(m);
     for (const think of [true, false]) {
       try {
-        const t = await gemStream(m, key, body, think, signal, onText, Math.min(2e4, end - Date.now()), 2e4);
+        const t = await gemStream(m, key, body, think, signal, onText, Math.min(12e3, end - Date.now()), 2e4);
         store(m);
         return t;
       } catch (e) {
