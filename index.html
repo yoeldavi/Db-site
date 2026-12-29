@@ -2424,21 +2424,41 @@ const SectionGroup = ({ children, pages, pdfSrc, resetKey, showPdf = true }) => 
   const [done, setDone] = useDoneParts(resetKey, pages);
   useEffect(() => { window.__dbCtx = Object.assign(window.__dbCtx || {}, { page: pages[idx] && pages[idx].label, resetKey }); }, [idx, pages, resetKey]);
   useEffect(() => setIdx(0), [resetKey]);
+  const slidesRef = useRef({});
+  const lockRef = useRef(0);
+  const reg = useCallback((id, sl) => { slidesRef.current[id] = sl; }, []);
+  useEffect(() => {
+    if (!pdfSrc) return;
+    const h = (e) => {
+      if (e.detail.src !== pdfSrc || Date.now() < lockRef.current) return;
+      const p = e.detail.page;
+      let best = -1, bs = -1;
+      pages.forEach((pg, i) => { const sl = slidesRef.current[pg.id]; if (sl && sl[0] <= p && sl[0] > bs) { bs = sl[0]; best = i; } });
+      if (best >= 0) setIdx((c) => c === best ? c : best);
+    };
+    window.addEventListener("db-pdf-page", h);
+    return () => window.removeEventListener("db-pdf-page", h);
+  }, [pages, pdfSrc]);
   const goIdx = useCallback(
     (i) => {
       const n = Math.max(0, Math.min(pages.length - 1, i));
       setIdx(n);
+      const sl = slidesRef.current[pages[n] && pages[n].id];
+      if (sl && pdfSrc) {
+        lockRef.current = Date.now() + 1000;
+        window.dispatchEvent(new CustomEvent("db-pdf-goto", { detail: { src: pdfSrc, page: sl[0] } }));
+      }
       setTimeout(() => {
         const el = topRef.current;
         if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 20);
     },
-    [pages.length]
+    [pages, pdfSrc]
   );
   const goId = useCallback((id) => goIdx(pages.findIndex((p) => p.id === id)), [pages, goIdx]);
   const value = useMemo(
-    () => ({ idx, pages, current: pages[idx] && pages[idx].id, goIdx, goId, pdfSrc, showPdf, topRef, resetKey, done, setDone }),
-    [idx, pages, goIdx, goId, pdfSrc, showPdf, resetKey, done, setDone]
+    () => ({ idx, pages, current: pages[idx] && pages[idx].id, goIdx, goId, pdfSrc, showPdf, topRef, resetKey, done, setDone, reg }),
+    [idx, pages, goIdx, goId, pdfSrc, showPdf, resetKey, done, setDone, reg]
   );
   return /* @__PURE__ */ React.createElement(SectionCtx.Provider, { value }, children);
 };
@@ -2547,6 +2567,7 @@ const SlideBadge = ({ slides, pdfSrc, showPdf }) => {
 };
 const Section = ({ id, n, title, icon: Icon = BookOpen, slides, children, kicker }) => {
   const ctx = useContext(SectionCtx);
+  if (ctx.reg && slides) ctx.reg(id, slides);
   if (ctx.current !== id) return null;
   return /* @__PURE__ */ React.createElement("section", { id: `sec-${id}` }, /* @__PURE__ */ React.createElement(Card, { className: "overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-[var(--line)] bg-[var(--surface-2)]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-10 h-10 rounded-xl shrink-0 bg-[var(--accent)] text-[var(--accent-ink)]" }, /* @__PURE__ */ React.createElement(Icon, { size: 19, strokeWidth: 2.2 })), /* @__PURE__ */ React.createElement("div", { className: "flex-1 min-w-0" }, kicker && /* @__PURE__ */ React.createElement("div", { className: "kicker !text-[var(--accent)] !font-bold" }, kicker), /* @__PURE__ */ React.createElement("h3", { className: "font-display text-[20px] sm:text-[22px] leading-snug" }, title)), /* @__PURE__ */ React.createElement(SlideBadge, { slides, pdfSrc: ctx.pdfSrc, showPdf: ctx.showPdf })), /* @__PURE__ */ React.createElement("div", { className: "px-4 sm:px-6 py-5 space-y-4" }, React.createElement(IntroBox, { id, ctxKey: ctx.resetKey }), children)));
 };
@@ -2688,8 +2709,14 @@ function PdfView({ file, page, jumpN = 0, follow, onPage, zoom }) {
 const PdfPane = ({ src, title, label }) => {
   const [zoom, setZoom] = useState(1);
   const [pg, setPg] = useState([1, 0]);
+  const [go, setGo] = useState({ page: 0, n: 0 });
+  useEffect(() => {
+    const h = (e) => { if (e.detail.src === src) setGo((g) => ({ page: e.detail.page, n: g.n + 1 })); };
+    window.addEventListener("db-pdf-goto", h);
+    return () => window.removeEventListener("db-pdf-goto", h);
+  }, [src]);
   const keyBtn = "focus-ring mono grid place-items-center min-w-[2.1rem] h-[2.1rem] px-1.5 rounded-lg border border-[var(--line-2)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40";
-  return /* @__PURE__ */ React.createElement("div", { className: "flex flex-col h-full min-h-0 rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow)] overflow-hidden", "aria-label": title }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface-2)]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-7 h-7 rounded-lg bg-[var(--red-soft)] text-[var(--red)] shrink-0" }, /* @__PURE__ */ React.createElement(FileText, { size: 15 })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] font-bold truncate" }, label), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-[var(--muted)] mono truncate", dir: "ltr", style: { textAlign: "right" } }, src)), /* @__PURE__ */ React.createElement("span", { className: "mono text-[12px] rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 shrink-0" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr" }, pg[0], " / ", pg[1] || "–")), /* @__PURE__ */ React.createElement("button", { type: "button", className: keyBtn, "aria-label": "הקטנה", onClick: () => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1))) }, "−"), /* @__PURE__ */ React.createElement("button", { type: "button", className: keyBtn, "aria-label": "הגדלה", onClick: () => setZoom((z) => Math.min(2.4, +(z + 0.2).toFixed(1))) }, "+")), /* @__PURE__ */ React.createElement(PdfView, { key: src, file: src, page: 0, jumpN: 0, follow: false, zoom, onPage: (c, n) => setPg([c, n]) }));
+  return /* @__PURE__ */ React.createElement("div", { className: "flex flex-col h-full min-h-0 rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow)] overflow-hidden", "aria-label": title }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface-2)]" }, /* @__PURE__ */ React.createElement("span", { className: "grid place-items-center w-7 h-7 rounded-lg bg-[var(--red-soft)] text-[var(--red)] shrink-0" }, /* @__PURE__ */ React.createElement(FileText, { size: 15 })), /* @__PURE__ */ React.createElement("div", { className: "min-w-0 flex-1" }, /* @__PURE__ */ React.createElement("div", { className: "text-[13px] font-bold truncate" }, label), /* @__PURE__ */ React.createElement("div", { className: "text-[11px] text-[var(--muted)] mono truncate", dir: "ltr", style: { textAlign: "right" } }, src)), /* @__PURE__ */ React.createElement("span", { className: "mono text-[12px] rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 shrink-0" }, /* @__PURE__ */ React.createElement("bdi", { dir: "ltr" }, pg[0], " / ", pg[1] || "–")), /* @__PURE__ */ React.createElement("button", { type: "button", className: keyBtn, "aria-label": "הקטנה", onClick: () => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1))) }, "−"), /* @__PURE__ */ React.createElement("button", { type: "button", className: keyBtn, "aria-label": "הגדלה", onClick: () => setZoom((z) => Math.min(2.4, +(z + 0.2).toFixed(1))) }, "+")), /* @__PURE__ */ React.createElement(PdfView, { key: src, file: src, page: go.page, jumpN: go.n, follow: go.page > 0, zoom, onPage: (c, n) => { setPg([c, n]); window.dispatchEvent(new CustomEvent("db-pdf-page", { detail: { src, page: c } })); } }));
 };
 const SplitScreen = ({ content, pdf, showPdf = true }) => /* @__PURE__ */ React.createElement("div", { className: "dbw-split", "data-pdf": showPdf ? "on" : "off" }, /* @__PURE__ */ React.createElement("div", { className: "dbw-split-read" }, content), showPdf && /* @__PURE__ */ React.createElement("div", { className: "dbw-split-pdf" }, pdf));
 const QuickCheck = ({ q, options, correct, explain, label = "בדקו את עצמכם" }) => {
@@ -11484,6 +11511,5 @@ function App() {
 ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
 
 </script>
-<script src="moodle-files.js" defer></script>
 </body>
 </html>
