@@ -9122,6 +9122,586 @@ TRIVIA.push(
   { id: "prx15", topic: "prog", w6: true, src: "הרצאה 8 · סוגי לולאות", q: "מהם ארבעת סוגי הלולאות ב-PL/pgSQL?", a: "LOOP (ללא תנאי), WHILE, FOR ו-FOREACH (על מערכים).", ex: "FOR יכולה לרוץ על טווח (גם REVERSE) או על תוצאות שאילתה." },
   { id: "prx16", topic: "prog", w6: true, src: "הרצאה 8 · SQL דינמי", q: "למה משתמשים ב-EXECUTE ... USING ב-SQL דינמי?", a: "כדי להזריק ערכים ל-placeholders בזמן ריצה בצורה בטוחה מפני SQL Injection.", ex: "SQL דינמי מתוכנן מחדש בכל ביצוע, ולכן משתמשים בו רק כשהשאילתה אינה ידועה מראש." }
 );
+/* ===================== Week 11: Transactions (lecture 11, tutorial 11) ===================== */
+/* ---------- Week 11 (Transactions): schedule analysis logic ---------- */
+const txParse = (s) => {
+  const ops = [];
+  const re = /([RrWw])\s*(\d+)\s*\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)|([Cc])\s*(\d+)(?![\d(])/g;
+  let m;
+  while (m = re.exec(String(s || ""))) {
+    if (m[1]) ops.push({ k: m[1].toUpperCase(), t: +m[2], x: m[3].toUpperCase() });
+    else ops.push({ k: "C", t: +m[5], x: null });
+  }
+  return ops;
+};
+const txLabel = (o) => o.k === "C" ? `C${o.t}` : `${o.k}${o.t}(${o.x})`;
+const txFindCycle = (nodes, adj) => {
+  const color = {}, par = {};
+  let found = null;
+  const dfs = (u) => {
+    color[u] = 1;
+    for (const v of adj[u] || []) {
+      if (found) return;
+      if (color[v] === 1) {
+        const cyc = [v];
+        let w = u;
+        while (w !== v) { cyc.push(w); w = par[w]; }
+        cyc.push(v);
+        found = cyc.reverse();
+        return;
+      }
+      if (!color[v]) { par[v] = u; dfs(v); }
+    }
+    color[u] = 2;
+  };
+  for (const n of nodes) { if (!color[n] && !found) dfs(n); }
+  return found;
+};
+const txTopo = (nodes, edges) => {
+  const indeg = Object.fromEntries(nodes.map((n) => [n, 0]));
+  edges.forEach((e) => indeg[e.to]++);
+  const out = [], q = nodes.filter((n) => !indeg[n]);
+  while (q.length) {
+    q.sort((a, b) => a - b);
+    const n = q.shift();
+    out.push(n);
+    edges.filter((e) => e.from === n).forEach((e) => { if (--indeg[e.to] === 0) q.push(e.to); });
+  }
+  return out.length === nodes.length ? out : null;
+};
+const txPerms = (arr) => arr.length <= 1 ? [arr.slice()] : arr.flatMap((x, i) => txPerms(arr.slice(0, i).concat(arr.slice(i + 1))).map((p) => [x].concat(p)));
+/* reads-from signature + final writers, for view equivalence (initial value = 0) */
+const txViewSig = (ops) => {
+  const last = {}, cnt = {}, rf = {};
+  ops.forEach((o) => {
+    if (o.k === "R") {
+      const key = o.t + ":" + o.x;
+      cnt[key] = (cnt[key] || 0) + 1;
+      rf[key + ":" + cnt[key]] = last[o.x] || 0;
+    } else if (o.k === "W") last[o.x] = o.t;
+  });
+  return { rf, fin: last };
+};
+const txSameSig = (a, b) => {
+  const ka = Object.keys(a.rf), kb = Object.keys(b.rf);
+  if (ka.length !== kb.length || ka.some((k) => a.rf[k] !== b.rf[k])) return false;
+  const fa = Object.keys(a.fin), fb = Object.keys(b.fin);
+  return fa.length === fb.length && fa.every((k) => a.fin[k] === b.fin[k]);
+};
+const txAnalyze = (ops) => {
+  const rw = ops.filter((o) => o.k !== "C");
+  const nodes = [...new Set(ops.map((o) => o.t))].sort((a, b) => a - b);
+  const emap = {};
+  for (let i = 0; i < rw.length; i++) for (let j = i + 1; j < rw.length; j++) {
+    const a = rw[i], b = rw[j];
+    if (a.t === b.t || a.x !== b.x || (a.k === "R" && b.k === "R")) continue;
+    const key = a.t + ">" + b.t;
+    (emap[key] = emap[key] || { from: a.t, to: b.t, why: [] }).why.push(`${txLabel(a)} → ${txLabel(b)}`);
+  }
+  const edges = Object.values(emap);
+  const adj = {};
+  edges.forEach((e) => (adj[e.from] = adj[e.from] || []).push(e.to));
+  nodes.forEach((n) => adj[n] && adj[n].sort((a, b) => a - b));
+  const cycle = txFindCycle(nodes, adj);
+  const order = cycle ? null : txTopo(nodes, edges);
+  const blind = [];
+  rw.forEach((o, i) => {
+    if (o.k === "W" && !rw.slice(0, i).some((p) => p.t === o.t && p.k === "R" && p.x === o.x)) blind.push(txLabel(o));
+  });
+  let viewOrder = null, viewChecked = nodes.length <= 7;
+  if (viewChecked) {
+    const sig = txViewSig(rw);
+    for (const p of txPerms(nodes)) {
+      const serial = p.flatMap((t) => rw.filter((o) => o.t === t));
+      if (txSameSig(sig, txViewSig(serial))) { viewOrder = p; break; }
+    }
+  }
+  const serialNow = (() => {
+    const seq = ops.map((o) => o.t).filter((t, i, a) => i === 0 || a[i - 1] !== t);
+    return new Set(seq).size === seq.length;
+  })();
+  /* recoverability: needs commits */
+  const commitAt = {};
+  ops.forEach((o, i) => { if (o.k === "C" && commitAt[o.t] === void 0) commitAt[o.t] = i; });
+  const hasCommits = Object.keys(commitAt).length > 0;
+  let rec = null;
+  if (hasCommits) {
+    const probs = { rec: [], acr: [], strict: [] };
+    ops.forEach((o, i) => {
+      if (o.k === "C") return;
+      let lastW = null;
+      for (let k = i - 1; k >= 0; k--) { const p = ops[k]; if (p.k === "W" && p.x === o.x) { lastW = { p, k }; break; } }
+      if (o.k === "R" && lastW && lastW.p.t !== o.t) {
+        const ci = commitAt[lastW.p.t], cj = commitAt[o.t];
+        if (cj !== void 0 && (ci === void 0 || ci > cj)) probs.rec.push(`${txLabel(o)} קוראת מ-T${lastW.p.t}, אבל T${o.t} מתחייבת לפני T${lastW.p.t}`);
+        if (ci === void 0 || ci > i) probs.acr.push(`${txLabel(o)} קוראת ערך של T${lastW.p.t} לפני שהיא התחייבה`);
+      }
+      for (let k = i - 1; k >= 0; k--) {
+        const p = ops[k];
+        if (p.k === "W" && p.x === o.x && p.t !== o.t) {
+          const ci = commitAt[p.t];
+          if (ci === void 0 || ci > i) { probs.strict.push(`${txLabel(o)} ניגשת ל-${o.x} שכתבה T${p.t} לפני שהיא התחייבה`); break; }
+        }
+      }
+    });
+    const missing = nodes.filter((t) => commitAt[t] === void 0);
+    rec = { recoverable: !probs.rec.length, acr: !probs.acr.length, strict: !probs.strict.length, probs, missing };
+  }
+  return { ops, rw, nodes, edges, cycle, order, blind: [...new Set(blind)], viewOrder, viewChecked, serialNow, rec };
+};
+/* Wait-Die / Wound-Wait: requester R asks for a lock held by H; smaller timestamp = older = higher priority */
+const txDeadlockRule = (tsReq, tsHold) => {
+  const older = tsReq < tsHold;
+  return { older, waitDie: older ? "wait" : "die", woundWait: older ? "wound" : "wait" };
+};
+const ce11 = React.createElement;
+let txGraphSeq = 0;
+const TxGraph = ({ nodes, edges, hot = [], label = "T", height = 190 }) => {
+  const idRef = useRef(null);
+  if (!idRef.current) idRef.current = "txg" + ++txGraphSeq;
+  const id = idRef.current;
+  const W = 280, H = height, cx0 = W / 2, cy0 = H / 2, R = Math.min(W, H) / 2 - 30, r = 18;
+  const pos = {};
+  nodes.forEach((n, i) => {
+    if (nodes.length === 1) pos[n] = [cx0, cy0];
+    else {
+      const a = -Math.PI / 2 + 2 * Math.PI * i / nodes.length;
+      pos[n] = [cx0 + R * Math.cos(a), cy0 + R * Math.sin(a)];
+    }
+  });
+  const keys = new Set(edges.map((e) => e.from + ">" + e.to));
+  const hotSet = new Set(hot);
+  return ce11("svg", { viewBox: `0 0 ${W} ${H}`, className: "w-full max-w-[320px] mx-auto block", role: "img", "aria-label": "גרף מכוון: " + edges.map((e) => `${label}${e.from}→${label}${e.to}`).join(", ") },
+    ce11("defs", null, ["n", "h"].map((k) => ce11("marker", { key: k, id: `${id}-${k}`, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, ce11("path", { d: "M0,0 L10,5 L0,10 z", fill: k === "h" ? "var(--red)" : "var(--accent)" })))),
+    edges.map((e) => {
+      const [x1, y1] = pos[e.from], [x2, y2] = pos[e.to];
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      const both = keys.has(e.to + ">" + e.from);
+      const off = both ? 16 : 0, px = uy * off, py = -ux * off;
+      const sx = x1 + ux * r + px * 0.6, sy = y1 + uy * r + py * 0.6, tx = x2 - ux * (r + 2) + px * 0.6, ty = y2 - uy * (r + 2) + py * 0.6;
+      const mx = (x1 + x2) / 2 + px, my = (y1 + y2) / 2 + py;
+      const isHot = hotSet.has(e.from + ">" + e.to);
+      return ce11("path", { key: e.from + ">" + e.to, d: `M${sx.toFixed(1)},${sy.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${tx.toFixed(1)},${ty.toFixed(1)}`, fill: "none", stroke: isHot ? "var(--red)" : "var(--accent)", strokeWidth: isHot ? 2.4 : 1.8, markerEnd: `url(#${id}-${isHot ? "h" : "n"})` });
+    }),
+    nodes.map((n) => ce11("g", { key: n }, ce11("circle", { cx: pos[n][0], cy: pos[n][1], r, fill: "var(--surface)", stroke: "var(--ink-2)", strokeWidth: 1.6 }), ce11("text", { x: pos[n][0], y: pos[n][1], textAnchor: "middle", dominantBaseline: "central", fontSize: 13, fontWeight: 700, fill: "var(--ink)" }, label + n)))
+  );
+};
+const TX_PRESETS_LEC = [
+  ["שקף 46 · בר-סדרתי", "R1(A) R2(C) W1(A) R1(B) W2(C) W1(B) R2(B) W2(B)"],
+  ["שקף 47 · לא בר-סדרתי", "R1(A) R2(C) W1(A) R1(B) W2(C) R2(B) W1(B) W2(B)"],
+  ["שקף 58 · כתיבות עיוורות", "R1(A) W2(A) W1(A) W3(A)"],
+  ["שקפים 60-63 · מבחן 2023", "R2(A) R2(B) R1(B) R1(A) W1(A) W2(B)"],
+  ["2021 מועד א׳ · ש׳ 12", "R1(A) R1(B) R1(C) W3(A) R2(A) W1(C) W2(C) W3(B) R3(C) R2(C) W3(B)"],
+  ["2021 מועד ב׳ · ש׳ 4", "R3(B) W2(C) W4(A) W1(B) R2(C) W3(B) R2(A) R2(B) R1(A) R3(C)"],
+  ["2022 מועד ב׳ · ש׳ 14", "R1(b) R2(b) R1(p) R1(c) R3(b) W1(c) W2(c) W3(p) R3(c) R2(c) W3(p)"]
+];
+const TX_PRESETS_REC = [
+  ["שקף 81 · לא בר-התאוששות", "R1(A) W1(A) R2(A) C2 R1(B) C1"],
+  ["שקף 83 · Recoverable", "W1(A) W1(B) W2(A) R2(B) C1 C2"],
+  ["שקף 83 · ACR", "W1(A) W1(B) W2(A) C1 R2(B) C2"],
+  ["שקף 83 · Strict", "W1(A) W1(B) C1 W2(A) R2(B) C2"],
+  ["שקף 86 · תרגול", "R1(X) R1(Y) R2(X) W2(X) W1(X) W1(Y) R2(Y) W2(Y) C1 C2"]
+];
+const TX_PRESETS_TUT = [
+  ["תרגול · תזמון 1", "R1(A) R2(C) W1(A) R1(B) W2(C) W1(B) R2(B) W2(B)"],
+  ["תרגול · תזמון 2", "R1(A) R2(C) W1(A) R1(B) W2(C) R2(B) W1(B) W2(B)"],
+  ["תרגול · כתיבה עיוורת", "R1(X) W2(X) W1(X) W3(X)"],
+  ["2016 מועד א׳", "R1(A) R2(C) W1(B) W2(A)"],
+  ["2016 · בסדר ההפוך?", "R2(C) W2(A) R1(A) W1(B)"],
+  ["מבחן 2023", "R2(A) R2(B) R1(B) R1(A) W1(A) W2(B)"]
+];
+const TxVerdict = ({ ok, title, children }) => ce11("div", { className: cx("rounded-lg border p-3", ok === true ? "border-[var(--green)] bg-[var(--green-soft)]" : ok === false ? "border-[var(--red)] bg-[var(--red-soft)]" : "border-[var(--line)] bg-[var(--surface)]") },
+  ce11("div", { className: "flex items-center gap-1.5 font-bold text-[13.5px]" }, ok === true ? ce11(CheckCircle2, { size: 15, className: "text-[var(--green)]" }) : ok === false ? ce11(XCircle, { size: 15, className: "text-[var(--red)]" }) : ce11(Info, { size: 15, className: "text-[var(--muted)]" }), rt(title)),
+  children && ce11("div", { className: "text-[13px] leading-relaxed text-[var(--ink-2)] mt-1" }, children));
+const ScheduleLab = ({ presets = TX_PRESETS_LEC, initial = 0, title = "בודק תזמונים: גרף קדימויות ובר-סדרתיות" }) => {
+  const [txt, setTxt] = useState(presets[initial][1]);
+  const ops = useMemo(() => txParse(txt).slice(0, 40), [txt]);
+  const A = useMemo(() => txAnalyze(ops), [ops]);
+  const hot = [];
+  if (A.cycle) for (let i = 0; i + 1 < A.cycle.length; i++) hot.push(A.cycle[i] + ">" + A.cycle[i + 1]);
+  const T = (n) => "T" + n;
+  const blind = [...new Set(A.blind)];
+  return ce11(LabBox, { icon: Network, title },
+    ce11("div", { className: "flex flex-wrap gap-1.5" }, presets.map(([l, s]) => ce11("button", { key: l, type: "button", onClick: () => setTxt(s), className: cx("focus-ring rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors", txt === s ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--line-2)] bg-[var(--surface)] hover:border-[var(--accent)]") }, rt(l)))),
+    ce11("label", { className: "flex flex-col gap-1 text-[12.5px]" }, ce11("span", { className: "text-[var(--muted)] font-semibold" }, rt("התזמון (משמאל לימין). כתבו R1(A), W2(B), ו-C1 לפעולת Commit:")),
+      ce11("input", { dir: "ltr", value: txt, onChange: (e) => setTxt(e.target.value), spellCheck: false, className: "focus-ring mono w-full rounded-lg border border-[var(--line-2)] bg-[var(--surface)] px-3 py-2 text-[13px]" })),
+    !A.rw.length ? ce11("div", { className: "text-[13px] text-[var(--muted)]" }, rt("לא זוהו פעולות. נסו למשל: R1(A) W2(A) W1(A)")) : ce11(React.Fragment, null,
+      ce11("div", { className: "overflow-x-auto thin-scroll rounded-lg border border-[var(--line)]", dir: "ltr" },
+        ce11("table", { className: "w-full text-[12.5px] mono text-center" },
+          ce11("thead", null, ce11("tr", null, ce11("th", { className: "px-2 py-1.5 bg-[var(--surface-3)] text-[var(--muted)]" }, "#"), A.nodes.map((n) => ce11("th", { key: n, className: "px-2 py-1.5 bg-[var(--surface-3)]" }, T(n))))),
+          ce11("tbody", null, A.ops.map((o, i) => ce11("tr", { key: i, className: i % 2 ? "bg-[var(--surface-2)]" : "" }, ce11("td", { className: "px-2 py-1 text-[var(--muted)]" }, i + 1), A.nodes.map((n) => ce11("td", { key: n, className: cx("px-2 py-1", o.k === "C" && o.t === n && "text-[var(--green)] font-bold") }, o.t === n ? (o.k === "C" ? "Commit" : `${o.k}(${o.x})`) : "")))))
+        )),
+      ce11("div", { className: "grid md:grid-cols-[1fr_1fr] gap-3 items-start" },
+        ce11("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" }, ce11("div", { className: "text-[12px] font-bold text-[var(--muted)] mb-1" }, rt("גרף הקדימויות (קשת אדומה = מעגל)")), ce11(TxGraph, { nodes: A.nodes, edges: A.edges, hot })),
+        ce11("div", { className: "space-y-2" },
+          ce11(TxVerdict, { ok: !A.cycle, title: A.cycle ? "לא בר-סדרתי קונפליקטית" : "בר-סדרתי קונפליקטית" }, A.cycle ? rt("יש מעגל: " + A.cycle.map(T).join(" → ")) : rt("סדר טופולוגי (התזמון הסדרתי השקול): " + A.order.map(T).join(" → ") + (A.serialNow ? ". התזמון עצמו כבר סדרתי." : ""))),
+          ce11(TxVerdict, { ok: A.viewChecked ? !!A.viewOrder : null, title: !A.viewChecked ? "בר-סדרתיות מבטית: יותר מדי תנועות לבדיקה" : A.viewOrder ? "בר-סדרתי מבטית" : "לא בר-סדרתי מבטית" }, A.viewChecked && (A.viewOrder ? rt("שקול מבטים ל-" + A.viewOrder.map(T).join(" → ") + (A.cycle ? ". זה המקרה של כתיבות עיוורות: מבטית כן, קונפליקטית לא." : "")) : rt("אף סדר סדרתי לא משמר את מקורות הקריאה (Reads-From) ואת הכותב הסופי של כל פריט."))),
+          A.cycle && blind.length > 0 && !A.viewOrder && ce11("div", { className: "text-[12px] text-[var(--muted)]" }, rt("כתיבות עיוורות בתזמון: " + blind.join(", ") + ". הן לא הספיקו כדי להפוך אותו לבר-סדרתי מבטית.")),
+          A.rec && ce11("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 space-y-1.5" },
+            ce11("div", { className: "font-bold text-[13.5px]" }, rt("התאוששות (לפי פעולות ה-Commit)")),
+            ce11("div", { className: "flex flex-wrap gap-1.5" }, [["Recoverable", A.rec.recoverable], ["ACR", A.rec.acr], ["Strict", A.rec.strict]].map(([k, v]) => ce11(Tag, { key: k, tone: v ? "green" : "red" }, v ? ce11(CheckCircle2, { size: 12 }) : ce11(XCircle, { size: 12 }), " ", k))),
+            !A.rec.recoverable ? ce11("div", { className: "text-[12.5px] text-[var(--ink-2)]" }, rt(A.rec.probs.rec[0])) : !A.rec.acr ? ce11("div", { className: "text-[12.5px] text-[var(--ink-2)]" }, rt(A.rec.probs.acr[0])) : !A.rec.strict ? ce11("div", { className: "text-[12.5px] text-[var(--ink-2)]" }, rt(A.rec.probs.strict[0])) : null,
+            A.rec.missing.length > 0 && ce11("div", { className: "text-[12px] text-[var(--muted)]" }, rt("ל-" + A.rec.missing.map(T).join(", ") + " אין Commit בתזמון."))
+          ),
+          !A.rec && ce11("div", { className: "text-[12px] text-[var(--muted)]" }, rt("הוסיפו C1, C2 ... כדי לבדוק גם Recoverable, ACR ו-Strict."))
+        )
+      ),
+      A.edges.length > 0 && ce11("details", { className: "text-[12.5px]" }, ce11("summary", { className: "cursor-pointer font-semibold text-[var(--accent)]" }, rt("מאיפה הגיעה כל קשת?")),
+        ce11("ul", { className: "mt-1.5 space-y-1", dir: "ltr" }, A.edges.map((e) => ce11("li", { key: e.from + ">" + e.to, className: "mono" }, ce11("b", { className: hot.includes(e.from + ">" + e.to) ? "text-[var(--red)]" : "" }, `T${e.from} → T${e.to}`), ": ", e.why.join(" ; ")))))
+    )
+  );
+};
+const DeadlockLab = () => {
+  const [ts, setTs] = useState({ 1: 5, 2: 10, 3: 15 });
+  const [req, setReq] = useState(3);
+  const [hold, setHold] = useState(2);
+  const same = req === hold;
+  const d = txDeadlockRule(ts[req], ts[hold]);
+  const pick = (v, set, other) => ce11("div", { className: "flex flex-wrap gap-1" }, [1, 2, 3].map((n) => ce11(SegButton, { key: n, active: v === n, onClick: () => set(n) }, "T" + n)));
+  const word = { wait: "ממתינה", die: "מתבטלת (Die)", wound: "מבטלת את המחזיקה (Wound)" };
+  return ce11(LabBox, { icon: Lock, title: "Wait-Die מול Wound-Wait: מי ממתינה ומי מתבטלת?" },
+    ce11("div", { className: "text-[13px] leading-relaxed" }, rt("ברירת המחדל היא הדוגמה משקף 70: חותמות זמן 5, 10 ו-15 ל-T1, T2 ו-T3. חותמת קטנה יותר = תנועה ותיקה יותר = עדיפות גבוהה יותר.")),
+    ce11("div", { className: "grid grid-cols-3 gap-2" }, [1, 2, 3].map((n) => ce11(NumIn, { key: n, label: "חותמת הזמן של T" + n, v: ts[n], set: (v) => setTs((s) => ({ ...s, [n]: v })), min: 0, max: 1e4 }))),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3 text-[13px]" },
+      ce11("div", null, ce11("div", { className: "font-semibold text-[var(--muted)] mb-1" }, rt("התנועה שמבקשת את המנעול")), pick(req, setReq)),
+      ce11("div", null, ce11("div", { className: "font-semibold text-[var(--muted)] mb-1" }, rt("התנועה שמחזיקה אותו")), pick(hold, setHold))),
+    same ? ce11("div", { className: "text-[13px] text-[var(--muted)]" }, rt("בחרו שתי תנועות שונות.")) : ts[req] === ts[hold] ? ce11("div", { className: "text-[13px] text-[var(--red)]" }, rt("לשתי תנועות אסור שתהיה אותה חותמת זמן: החותמת היא זמן ההתחלה, והיא ייחודית.")) : ce11(React.Fragment, null,
+      ce11("div", { className: "grid sm:grid-cols-2 gap-2" },
+        ce11(Stat, { k: "Wait-Die: T" + req + " ...", v: word[d.waitDie], tone: d.waitDie === "die" ? "red" : "green", big: true }),
+        ce11(Stat, { k: "Wound-Wait: T" + req + " ...", v: d.woundWait === "wound" ? "T" + hold + " מתבטלת" : word.wait, tone: d.woundWait === "wound" ? "red" : "green", big: true })),
+      ce11("div", { className: "text-[12.5px] text-[var(--ink-2)] leading-relaxed" }, rt(d.older ? `T${req} ותיקה יותר (${ts[req]} < ${ts[hold]}). ב-Wait-Die הוותיקה ממתינה לצעירה. ב-Wound-Wait הוותיקה "פוצעת" את T${hold}, כלומר מבטלת אותה ותופסת את המנעול.` : `T${req} צעירה יותר (${ts[req]} > ${ts[hold]}). ב-Wait-Die צעירה שמבקשת מנעול מתבטלת ומתחילה מחדש עם אותה חותמת זמן. ב-Wound-Wait צעירה פשוט ממתינה.`))),
+    ce11("div", { className: "text-[12px] text-[var(--muted)]" }, rt("בשתי השיטות ההמתנה היא רק בכיוון אחד של העדיפות, ולכן לא נוצר מעגל המתנה. התנועה הוותיקה ביותר לא מתבטלת לעולם, ולכן אין הרעבה."))
+  );
+};
+const ISO_LEVELS = [
+  { id: "ru", n: "READ UNCOMMITTED", read: "לא מנפיקים מנעולים משותפים לקריאה (או שמנפיקים גם כשיש מנעול בלעדי).", an: [true, true, true] },
+  { id: "rc", n: "READ COMMITTED", read: "מנעול משותף לקריאה, שמשתחרר מיד אחרי הקריאה.", an: [false, true, true] },
+  { id: "rr", n: "REPEATABLE READ", read: "מנעול משותף לקריאה, שמוחזק עד סוף התנועה.", an: [false, false, true] },
+  { id: "se", n: "SERIALIZABLE", read: "כמו Repeatable Read, ובנוסף נעילת פרדיקטים כש-SELECT משתמש ב-WHERE על טווח.", an: [false, false, false] }
+];
+const IsolationLab = () => {
+  const [k, setK] = useState(1);
+  const L = ISO_LEVELS[k];
+  const names = ["Dirty Read", "Non-repeatable Read", "Phantom"];
+  return ce11(LabBox, { icon: ShieldCheck, title: "רמות בידוד: מה כל רמה מתירה?" },
+    ce11("div", { className: "flex flex-wrap gap-1" }, ISO_LEVELS.map((l, i) => ce11(SegButton, { key: l.id, active: i === k, onClick: () => setK(i) }, ce11("bdi", { dir: "ltr" }, l.n)))),
+    ce11("div", { className: "grid sm:grid-cols-3 gap-2" }, names.map((n, i) => ce11(Stat, { key: n, k: n, v: L.an[i] ? "אפשרי" : "נמנע", tone: L.an[i] ? "red" : "green" }))),
+    ce11("div", { className: "text-[13px] leading-relaxed" }, ce11("b", null, rt("קריאה: ")), rt(L.read), " ", ce11("b", null, rt("כתיבה: ")), rt("בכל הרמות דורשים מנעול בלעדי ומחזיקים אותו עד סוף התנועה.")),
+    ce11("div", { className: "text-[12px] text-[var(--muted)]" }, rt("ככל שעולים ברמה נמנעות יותר אנומליות, אבל מנעולים מוחזקים זמן רב יותר ולכן יש פחות מקביליות. בשקף 87 REPEATABLE READ מסומנת כברירת המחדל לפי SQL2 (ב-PostgreSQL ברירת המחדל היא READ COMMITTED)."))
+  );
+};
+const ARIES_LOG = [
+  { lsn: 10, t: "T1", op: "update", p: "P1" }, { lsn: 20, t: "T2", op: "update", p: "P2" }, { lsn: 30, t: "T1", op: "update", p: "P2" },
+  { lsn: 40, t: "T1", op: "update", p: "P3" }, { lsn: 50, t: "", op: "begin-checkpoint", p: "" }, { lsn: 60, t: "T1", op: "update", p: "P4" },
+  { lsn: 70, t: "", op: "end-checkpoint", p: "" }, { lsn: 80, t: "T1", op: "commit", p: "" }, { lsn: 90, t: "T2", op: "update", p: "P1" }
+];
+const ARIES_STEPS = [
+  { ph: "קריסה", at: null, extra: [], tt: [["T1", 40, "running"], ["T2", 20, "running"]], dpt: [["P1", 10], ["P2", 30]], ch: [], txt: "החשמל כבה. טוענים את הצ'קפוינט האחרון: ה-begin-checkpoint ב-LSN 50. הטבלאות שנשמרו בו מעודכנות לפחות עד LSN 50, ומשם מתחיל שלב הניתוח." },
+  { ph: "ניתוח", at: 60, extra: [], tt: [["T1", 60, "running"], ["T2", 20, "running"]], dpt: [["P1", 10], ["P2", 30], ["P4", 60]], ch: ["T1", "P4"], txt: "LSN 60: עדכון של T1 על P4. מעדכנים את ה-Last LSN של T1, ו-P4 נכנס לטבלת הדפים המלוכלכים." },
+  { ph: "ניתוח", at: 70, extra: [], tt: [["T1", 60, "running"], ["T2", 20, "running"]], dpt: [["P1", 10], ["P2", 30], ["P4", 60]], ch: [], txt: "LSN 70: end-checkpoint. אין שינוי בטבלאות." },
+  { ph: "ניתוח", at: 80, extra: [], tt: [["T1", 80, "committed"], ["T2", 20, "running"]], dpt: [["P1", 10], ["P2", 30], ["P4", 60]], ch: ["T1"], txt: "LSN 80: T1 מתחייבת. הסטטוס שלה Committed." },
+  { ph: "ניתוח", at: 90, extra: [], tt: [["T1", 80, "committed"], ["T2", 90, "running"]], dpt: [["P1", 90], ["P2", 30], ["P4", 60]], ch: ["T2", "P1"], txt: "LSN 90: עדכון של T2 על P1. בסוף הניתוח: Undo_Set = {T2}, כי רק היא לא התחייבה. (לפי שיטת הקורס, ה-LSN של P1 בטבלה מתעדכן ל-90.)" },
+  { ph: "Redo", at: 30, extra: [], tt: null, dpt: null, ch: [], txt: "Redo מתחיל מה-LSN הקטן ביותר בטבלת הדפים המלוכלכים: 30. עוברים קדימה עד סוף היומן ומבצעים מחדש את LSN 30 (P2), 60 (P4) ו-90 (P1). LSN 40 לא מבוצע, כי P3 לא בטבלה ולכן השינוי שלו כבר בדיסק. LSN 50, 70 ו-80 אינן רשומות עדכון." },
+  { ph: "Undo", at: 90, extra: [{ lsn: 100, t: "T2", op: "CLR: undo 90", p: "P1" }, { lsn: 110, t: "T2", op: "CLR: undo 20", p: "P2" }], tt: [["T1", 80, "committed"]], dpt: null, ch: [], txt: "Undo עובר מהסוף להתחלה ומבטל את T2: קודם את LSN 90 (P1) ואחר כך את LSN 20 (P2). על כל ביטול נכתבת רשומת פיצוי (CLR): LSN 100 ו-LSN 110. בסוף T2 נמחקת מטבלת הטרנזקציות." },
+  { ph: "קריסה שנייה", at: 100, extra: [{ lsn: 100, t: "T2", op: "CLR: undo 90", p: "P1" }], tt: [["T1", 80, "committed"], ["T2", 100, "aborting"]], dpt: [["P1", 90], ["P2", 30], ["P4", 60]], ch: ["T2"], txt: "החשמל כבה שוב, רגע אחרי ש-LSN 100 נכתב לדיסק. טוענים את אותו צ'קפוינט (LSN 50), כי לא נוצר חדש. בסוף הניתוח השני T2 מסומנת Aborting עם Last LSN 100. ב-Redo מבצעים 30, 60, 90 ו-100 (גם ה-CLR עובר Redo). ב-Undo נשאר לבטל רק את LSN 20, ונכתבת רשומה אחת: LSN 110, CLR של LSN 20. ה-CLR עצמו לא מבוטל לעולם." }
+];
+const AriesStepper = () => {
+  const [i, setI] = useState(0);
+  const S = ARIES_STEPS[i];
+  const log = ARIES_LOG.concat(S.extra).map((r) => ({ ...r, _state: r.lsn === S.at ? "new" : void 0, lsn: String(r.lsn) }));
+  return ce11(LabBox, { icon: RotateCcw, title: "ARIES צעד אחר צעד: התרגיל משקפים 138-143", right: ce11("span", { className: "mono text-[12px] text-[var(--muted)]" }, i + 1, "/", ARIES_STEPS.length) },
+    ce11("div", { className: "flex flex-wrap items-center gap-2" },
+      ce11(Btn, { onClick: () => setI((x) => Math.max(0, x - 1)), disabled: i === 0 }, ce11(ChevronRight, { size: 14 }), "הקודם"),
+      ce11(Btn, { variant: "solid", onClick: () => setI((x) => Math.min(ARIES_STEPS.length - 1, x + 1)), disabled: i === ARIES_STEPS.length - 1 }, "הבא", ce11(ChevronLeft, { size: 14 })),
+      ce11(Tag, { tone: S.ph === "Redo" ? "green" : S.ph === "Undo" ? "amber" : S.ph === "ניתוח" ? "accent" : "red" }, rt(S.ph))),
+    ce11("div", { className: "text-[13.5px] leading-relaxed rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3" }, rt(S.txt)),
+    ce11("div", { className: "grid lg:grid-cols-[1.3fr_1fr] gap-3 items-start" },
+      ce11(DataTable, { name: "Log", compact: true, cols: [{ key: "lsn", label: "LSN" }, { key: "t", label: "Txn" }, { key: "op", label: "Record" }, { key: "p", label: "Page" }], rows: log }),
+      ce11("div", { className: "space-y-3" },
+        S.tt && ce11(DataTable, { name: "Transaction Table", compact: true, cols: [{ key: "id", label: "Txn" }, { key: "last", label: "Last LSN" }, { key: "st", label: "Status" }], rows: S.tt.map(([id, last, st]) => ({ id, last: String(last), st, _state: S.ch.includes(id) ? "new" : void 0 })) }),
+        S.dpt && ce11(DataTable, { name: "Dirty Page Table", compact: true, cols: [{ key: "p", label: "Page" }, { key: "l", label: "LSN" }], rows: S.dpt.map(([p, l]) => ({ p, l: String(l), _state: S.ch.includes(p) ? "new" : void 0 })) })
+      ))
+  );
+};
+const TxRows = ({ rows, w = "160px", ltr }) => ce11("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px]" }, rows.map(([a, b], i) => ce11("div", { key: i, className: cx("grid px-3 py-2 gap-2", i % 2 && "bg-[var(--surface-2)]"), style: { gridTemplateColumns: w + " 1fr" } }, ce11("b", ltr ? { dir: "ltr", className: "mono text-start" } : null, rt(a)), ce11("span", null, rt(b)))));
+const TxSched = ({ cols, rows, caption }) => ce11("div", { className: "min-w-0" }, caption && ce11("div", { className: "text-[12.5px] font-bold text-[var(--ink-2)] mb-1" }, rt(caption)), ce11("div", { className: "overflow-x-auto thin-scroll rounded-lg border border-[var(--line)]", dir: "ltr" }, ce11("table", { className: "w-full text-[12.5px] mono text-center" }, ce11("thead", null, ce11("tr", null, cols.map((c) => ce11("th", { key: c, className: "px-2 py-1.5 bg-[var(--surface-3)]" }, c)))), ce11("tbody", null, rows.map((r, i) => ce11("tr", { key: i, className: i % 2 ? "bg-[var(--surface-2)]" : "" }, r.map((v, j) => ce11("td", { key: j, className: "px-2 py-1" }, v))))))));
+const W11L_PAGES = [
+  { id: "x-acid", label: "תנועה ותכונות ACID" },
+  { id: "x-commit", label: "COMMIT, ROLLBACK ומצבי תנועה" },
+  { id: "x-conc", label: "למה ביצוע מקבילי מסוכן" },
+  { id: "x-model", label: "תזמון, שקילות ובר-סדרתיות" },
+  { id: "x-conf", label: "קונפליקטים ואנומליות" },
+  { id: "x-graph", label: "גרף קדימויות" },
+  { id: "x-view", label: "בר-סדרתיות מבטית" },
+  { id: "x-ex23", label: "דוגמה ממבחן 2023" },
+  { id: "x-lock", label: "מנעולים ו-2PL" },
+  { id: "x-dead", label: "קיפאון: גילוי ומניעה" },
+  { id: "x-static", label: "Static 2PL ותקלות נעילה" },
+  { id: "x-phantom", label: "בעיית הפאנטומים" },
+  { id: "x-recov", label: "Recoverable, ACR ו-Strict" },
+  { id: "x-iso", label: "רמות בידוד ב-SQL" },
+  { id: "x-wal", label: "יומן WAL ו-Steal/Force" },
+  { id: "x-aries", label: "אלגוריתם ARIES" },
+  { id: "x-ariesex", label: "תרגול ARIES" },
+  { id: "x-sum", label: "סיכום" }
+];
+const W11LectureSummary = () => ce11(React.Fragment, null,
+  ce11(SummaryHero, {
+    kicker: "הרצאה 11 · נושא 10",
+    title: "ניהול תנועות: בקרת מקביליות והתאוששות",
+    subtitle: "איך מסד נתונים מריץ הרבה תנועות במקביל ועדיין נותן תוצאה נכונה, ואיך הוא חוזר למצב תקין אחרי קריסה. מתחילים ב-ACID ובהגדרה הפורמלית של תזמון נכון (בר-סדרתיות), עוברים לנעילות, קיפאון ורמות בידוד, ומסיימים ביומן WAL ובאלגוריתם השחזור ARIES.",
+    meta: [
+      ce11(Tag, { key: "a", tone: "accent" }, ce11(Presentation, { size: 12 }), " 144 שקפים"),
+      ce11(Tag, { key: "b", tone: "violet" }, ce11(FlaskConical, { size: 12 }), " בודק תזמונים וסימולטורים"),
+      ce11(Tag, { key: "c", tone: "amber" }, rt("בבחינה: גרף קדימויות, 2PL, רמות בידוד, Recoverable"))
+    ],
+    goals: [
+      rt("להסביר את ארבע תכונות ACID ואיזה מנגנון מבטיח כל אחת."),
+      rt("לבנות גרף קדימויות ולקבוע אם תזמון בר-סדרתי קונפליקטית, ואם לא, אם הוא בר-סדרתי מבטית."),
+      rt("להסביר את 2PL, Strict 2PL ו-Static 2PL, ולזהות קיפאון בגרף Waits-For."),
+      rt("להבדיל בין Recoverable, ACR ו-Strict, ובין ארבע רמות הבידוד של SQL."),
+      rt("לבצע שחזור ARIES: ניתוח, Redo ו-Undo, כולל קריסה במהלך השחזור.")
+    ],
+    toc: W11L_PAGES
+  }),
+  ce11(Section, { id: "x-acid", title: "תנועה (Transaction) ותכונות ACID", icon: Database, slides: [2, 7] },
+    ce11(RP, null, "במערכת למשתמש יחיד אין בעיה של תיאום, אבל הביצועים מוגבלים. במערכת מרובת משתמשים הרבה תוכניות ניגשות למסד בו-זמנית, בעיבוד משולב (מעבד אחד שמחליף בין תהליכים) או בעיבוד מקבילי (כמה מעבדים). כאן נדרשים מנגנוני תיאום."),
+    ce11(RC, { tone: "accent", title: "הגדרה" }, "תנועה (Transaction) היא רצף פעולות שמתבצע כיחידת עבודה לוגית אחת, ומעביר את המסד ממצב עקבי אחד למצב עקבי אחר. במהלך התנועה המסד יכול להיות זמנית לא עקבי, אבל בסופה הוא חוזר למצב עקבי."),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(MiniCard, { icon: Layers, title: "Atomicity · אטומיות", tone: "accent" }, rt("הכול או כלום. אם תנועה נקטעת, מבטלים (undo) את התוצאות החלקיות שלה: Transaction Recovery בביטול רגיל, ו-Crash Recovery בקריסת מערכת.")),
+      ce11(MiniCard, { icon: CheckCircle2, title: "Consistency · עקביות", tone: "green" }, rt("תנועה שרצה לבד על מסד עקבי משאירה אותו עקבי, ואינה מפרה אילוצי שלמות.")),
+      ce11(MiniCard, { icon: Users, title: "Isolation · אי-תלות", tone: "violet" }, rt("תנועות מקבילות צריכות לתת תוצאה כאילו רצו בזו אחר זו (Serializability), ותנועה לא חושפת תוצאות לפני ה-Commit.")),
+      ce11(MiniCard, { icon: HardDrive, title: "Durability · נצחיות", tone: "amber" }, rt("אחרי Commit התוצאה לא תאבד גם בכשלים עתידיים. השינויים נכתבים קודם ליומן (Write-Ahead Log)."))),
+    ce11(RC, { tone: "amber", title: "מי מבטיח מה" }, "Atomicity ו-Durability מובטחות על ידי מנגנון ההתאוששות (Recovery). Consistency ו-Isolation מובטחות על ידי בקרת המקביליות (Concurrency Control). זו שאלה שחוזרת בסוף ההרצאה (שקף 144).")
+  ),
+  ce11(Section, { id: "x-commit", title: "COMMIT, ROLLBACK ומצבי תנועה", icon: Workflow, slides: [8, 11] },
+    ce11(RP, null, "תוכנית שרצה על מסד נתונים לא יודעת שהיא רצה במקביל לאחרות: היא נכתבה בהנחה שהיא לבד. לכן ה-DBMS אחראי לכך שהביצוע המקבילי לא ייצור שגיאות. יש שתי דרכים: לדאוג שהתזמונים יהיו סדרתיים או שקולים לסדרתיים (Serializable), או לתת לתנועות לרוץ ולבטל כשמתגלה בעיה."),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(RC, { tone: "green", title: "COMMIT" }, "התנועה הסתיימה בהצלחה. כל השינויים נשמרים לצמיתות ונחשפים לתנועות אחרות."),
+      ce11(RC, { tone: "red", title: "ROLLBACK" }, "מבטל את כל השינויים של התנועה ומחזיר את המסד למצבו לפני תחילתה, בכשל או בהחלטה מפורשת.")),
+    ce11(TxRows, { w: "150px", ltr: true, rows: [["Active", "התנועה מתבצעת כרגע."], ["Partially Committed", "הפקודה האחרונה בוצעה."], ["Committed", "בדיקות הסיום עברו בהצלחה."], ["Failed", "אי אפשר להמשיך בריצה נורמלית."], ["Aborted", "אחרי Rollback מוצלח."]] }),
+    ce11(RP, null, "דוגמת הזמנת הטיסה: לקוח חדש מוזמן בשלוש פעולות: INSERT ל-CUST, INSERT ל-FC ו-UPDATE ל-FLIGHT (STSOLD+1). אם אחת נכשלת, התנועה כולה חייבת לבצע ROLLBACK, אחרת נשאר לקוח בלי הזמנה או מקום שנמכר בלי לקוח."),
+    ce11(QuickCheck, { q: "תנועה ביצעה את הפקודה האחרונה שלה, אבל בדיקות הסיום עוד לא הסתיימו. באיזה מצב היא?", options: ["Active", "Partially Committed", "Committed", "Failed"], correct: 1, explain: "Partially Committed: הפקודה האחרונה בוצעה. רק אחרי שבדיקות הסיום עוברות היא Committed." })
+  ),
+  ce11(Section, { id: "x-conc", title: "למה ביצוע מקבילי מסוכן", icon: AlertTriangle, slides: [12, 24] },
+    ce11(RP, null, "תוכנית קוראת נתונים לזיכרון, מחשבת וכותבת חזרה. היא נכתבה בשתי הנחות: שהיא מסתיימת בלי קריסה, ושהיא רצה לבד. במציאות שתיהן עלולות לא להתקיים. ההפשטה של ההרצאה שומרת רק את פעולות Read ו-Write מול המסד. החישובים, הבדיקות וההדפסות קורים בזיכרון הפרטי של התוכנית."),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(RC, { tone: "red", title: "הזמנת המקום האחרון (שקף 18)" }, "A = 1 מקום פנוי. שתי תוכניות קוראות A = 1 לפני שאחת מהן כותבת, שתיהן מקטינות ל-0 וכותבות A = 0. שני לקוחות 'הזמינו' את אותו מקום."),
+      ce11(RC, { tone: "red", title: "העברת כסף (שקף 20)" }, "A=900, B=500, C=100. מעבירים 100 ₪ מ-A ל-B ומ-C ל-B. T2 קוראת B=500 לפני ש-T1 כותבת B=600, ולכן בסוף B=600 במקום 700. העדכון של T1 אבד (Lost Update).")),
+    ce11(RC, { tone: "green", title: "מתי ביצוע מקבילי נכון?" }, "אם ורק אם הוא שקול לביצוע סדרתי כלשהו של אותן תנועות. מספיק סדר סדרתי אחד. בהזמנת המקום שני הסדרים הסדרתיים נותנים תוצאה שונה (מי שרצה ראשונה מקבלת את המקום), ושניהם נכונים."),
+    ce11(RP, null, "למה בכלל מריצים במקביל? כדי לנצל זמני המתנה (תוכנית שממתינה לקלט לא עוצרת את האחרות), לנצל מעבד, זיכרון ו-I/O במלואם, ולתת שירות מהיר לכולם (כספומט, כרטיסים, רכישה מקוונת). ההרצאה מתמקדת בפתרון הפרואקטיבי: תזמונים ברי-סדרתיות.")
+  ),
+  ce11(Section, { id: "x-model", title: "המודל הפורמלי: תנועה, תזמון ושקילות", icon: ListChecks, slides: [25, 35] },
+    ce11(TxRows, { w: "150px", rows: [["תנועה", "סדרה של פעולות Read ו-Write על פריטים (רשומות, שדות או בלוקים). הפשטה של תוכנית."], ["תזמון (Schedule)", "ביצוע של כמה תנועות במקביל לפי ציר זמן. בכל רגע מתבצעת פעולה אחת, וכל פעולת קריאה או כתיבה אטומית."], ["תזמון סדרתי", "התנועות רצות בזו אחר זו בלי שילוב. כל תזמון סדרתי נכון."], ["תזמונים שקולים", "אותן תנועות, אותה השפעה על המסד, ואותו פלט למשתמש לכל פריט שנקרא."], ["בר-סדרתיות", "תזמון ששקול לתזמון סדרתי כלשהו. תזמון כזה נכון."]] }),
+    ce11(RC, { tone: "amber", title: "האתגר" }, "צריך לקבוע בר-סדרתיות בלי לדעת מה התוכניות מחשבות בפועל, כלומר שהתשובה תהיה נכונה לכל חישוב אפשרי בין הקריאה לכתיבה. לכן מגדירים שתי גרסאות שאפשר לבדוק מהתזמון בלבד: בר-סדרתיות קונפליקטית ובר-סדרתיות מבטית."),
+    ce11("div", { className: "grid lg:grid-cols-2 gap-3" },
+      ce11(TxSched, { caption: "שקף 33 · בר-סדרתי (שקול ל-T1 ואז T2)", cols: ["T1", "T2"], rows: [["R(A)", ""], ["", "R(C)"], ["W(A)", ""], ["R(B)", ""], ["", "W(C)"], ["W(B)", ""], ["", "R(B)"], ["", "W(B)"]] }),
+      ce11(TxSched, { caption: "שקף 34 · לא בר-סדרתי", cols: ["T1", "T2"], rows: [["R(A)", ""], ["", "R(C)"], ["W(A)", ""], ["R(B)", ""], ["", "W(C)"], ["", "R(B)"], ["W(B)", ""], ["", "W(B)"]] })),
+    ce11(RP, null, "בתזמון השני שתי התנועות קוראות את הערך המקורי של B לפני שאחת מהן כותבת. בתזמון סדרתי זה בלתי אפשרי: השנייה תמיד רואה את מה שהראשונה כתבה. בשקף 35 רואים שהסדר בין פעולות על פריטים שונים (A ו-C) לא משנה. מה שקובע הוא הסדר על אותו פריט (B).")
+  ),
+  ce11(Section, { id: "x-conf", title: "קונפליקטים ואנומליות", icon: Zap, slides: [36, 43] },
+    ce11(RP, null, "בין שתי פעולות של תנועות שונות על אותו פריט יש קונפליקט, אלא אם שתיהן קריאות. קונפליקט קובע סדר: אם Ti מבצעת Read(A) לפני ש-Tj מבצעת Write(A), אז בכל תזמון שקול Ti חייבת להופיע לפני Tj."),
+    ce11("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13.5px] max-w-[420px]", dir: "ltr" }, [["", "Read(x)", "Write(x)"], ["Read(x)", "—", "קונפליקט"], ["Write(x)", "קונפליקט", "קונפליקט"]].map((r, i) => ce11("div", { key: i, className: cx("grid grid-cols-3 text-center", i === 0 ? "bg-[var(--surface-3)] font-bold" : i % 2 ? "" : "bg-[var(--surface-2)]") }, r.map((c, j) => ce11("div", { key: j, className: cx("px-2 py-1.5", j === 0 && "font-bold mono", (i === 0) && "mono", c === "קונפליקט" && "text-[var(--red)] font-semibold") }, c))))),
+    ce11("div", { className: "grid sm:grid-cols-3 gap-3" },
+      ce11(MiniCard, { icon: Eye, title: "Dirty Read · WR", tone: "red" }, rt("קריאת ערך שנכתב בידי תנועה שעוד לא ביצעה Commit. אם הכותבת מבוטלת, הקוראת חישבה (ואולי התחייבה) על נתון שלא היה אמור להתקיים.")),
+      ce11(MiniCard, { icon: RotateCcw, title: "Unrepeatable Read · RW", tone: "amber" }, rt("T1 קוראת פריט, T2 משנה אותו, ו-T1 קוראת שוב ומקבלת ערך אחר.")),
+      ce11(MiniCard, { icon: XCircle, title: "Overwrite · WW", tone: "violet" }, rt("T2 כותבת על פריט ש-T1 כתבה ועוד לא התחייבה. אם T1 מבוטלת, ה-undo שלה מוחק גם את העבודה של T2."))),
+    ce11(RC, { tone: "accent", title: "שקילות קונפליקטים (Conflict Equivalence)" }, "שני תזמונים שקולי קונפליקטים אם הם מורכבים מאותן תנועות, וכל זוג פעולות מתנגשות מופיע בשניהם באותו סדר: R→W, W→R ו-W→W על אותו פריט."),
+    ce11(QuickCheck, { q: "T1: R(A), T2: R(A), T1: R(B), T2: W(C). כמה קונפליקטים יש?", options: ["0", "1", "2", "3"], correct: 0, explain: "על A יש רק קריאות, ועל B ו-C כל פריט נגיש רק לתנועה אחת. אין קונפליקט." })
+  ),
+  ce11(Section, { id: "x-graph", title: "בר-סדרתיות קונפליקטית וגרף קדימויות", icon: Network, slides: [44, 53] },
+    ce11(RP, null, "תזמון S1 בר-סדרתי קונפליקטית אם יש תזמון סדרתי S2 ששקול לו קונפליקטים. זה תנאי מספיק לנכונות, אבל לא הכרחי: יש תזמונים נכונים שאינם ברי-סדרתיות קונפליקטית."),
+    ce11(RC, { tone: "green", title: "המשפט המרכזי" }, "בונים גרף מכוון: צומת לכל תנועה, וקשת Ti → Tj לכל קונפליקט שבו פעולה של Ti קודמת לפעולה של Tj. התזמון בר-סדרתי קונפליקטית אם ורק אם הגרף חסר מעגלים (DAG). מיון טופולוגי של הגרף נותן את התזמון הסדרתי השקול."),
+    ce11(TxRows, { w: "110px", rows: [["שלב 1", "צומת לכל תנועה ב-S."], ["שלב 2", "קשת (Ti, Tj) כש-Tj קוראת x אחרי ש-Ti כתבה x (W→R)."], ["שלב 3", "קשת (Ti, Tj) כש-Tj כותבת x אחרי ש-Ti קראה x (R→W)."], ["שלב 4", "קשת (Ti, Tj) כש-Tj כותבת x אחרי ש-Ti כתבה x (W→W)."], ["שלב 5", "אין מעגל: בר-סדרתי, והסדר הטופולוגי הוא הסדר הסדרתי. יש מעגל: לא בר-סדרתי."]] }),
+    ce11(RP, null, "למה מעגל פוסל? מסלול T1 → T2 → T3 → T4 מחייב ש-T1 תופיע לפני T4 בכל תזמון סדרתי שקול (טרנזיטיביות). אם יש גם קשת T4 → T1, אז T1 חייבת להופיע לפני עצמה, וזה בלתי אפשרי. בכיוון השני: אם אין מעגל, הסדר הטופולוגי שומר על הסדר של כל הקונפליקטים."),
+    ce11(ScheduleLab, { presets: TX_PRESETS_LEC, initial: 0 }),
+    ce11(RC, { tone: "amber", title: "בשקף 53" }, "יש גם כלי מקוון לבדיקת תזמונים. הבודק כאן עושה את אותו הדבר בתוך האתר: גרף קדימויות, בדיקת מבטים ובדיקת התאוששות.")
+  ),
+  ce11(Section, { id: "x-view", title: "כתיבה עיוורת ובר-סדרתיות מבטית", icon: Eye, slides: [54, 59] },
+    ce11(RP, null, "הערך שתנועה כותבת הוא פונקציה של מה שקראה לפני כן. כתיבה עיוורת (Blind Write) היא כתיבה של פריט בלי לקרוא אותו קודם. כתיבות עיוורות הן המקרה היחיד שבו שקילות מבטים רחבה יותר משקילות קונפליקטים."),
+    ce11(RC, { tone: "accent", title: "שקילות מבטים (View Equivalence)" }, "S1 ו-S2 שקולי מבטים אם: (1) הם מורכבים מאותן תנועות; (2) אם Ti קוראת את הערך ההתחלתי של A ב-S1, היא קוראת אותו גם ב-S2; (3) אם Ti קוראת ערך של A שכתבה Tj ב-S1, כך גם ב-S2; (4) אם Ti כותבת את הערך הסופי של A ב-S1, כך גם ב-S2."),
+    ce11("div", { className: "grid lg:grid-cols-[1fr_1fr] gap-3 items-start" },
+      ce11(TxSched, { caption: "שקף 58 · מבטית כן, קונפליקטית לא", cols: ["T1", "T2", "T3"], rows: [["R(A)", "", ""], ["", "W(A)", ""], ["W(A)", "", ""], ["", "", "W(A)"]] }),
+      ce11("div", { className: "text-[13.5px] leading-relaxed space-y-1.5" }, ce11("div", null, rt("גרף הקדימויות: T1 → T2 (קריאה לפני כתיבה), T2 → T1 (כתיבה לפני כתיבה) ו-T2 → T3. יש מעגל, ולכן לא בר-סדרתי קונפליקטית.")), ce11("div", null, rt("אבל בתזמון וגם בסדר T1, T2, T3: רק T1 קוראת, והיא קוראת את הערך ההתחלתי, ו-T3 כותבת את הערך הסופי. לכן התזמון שקול מבטים ל-T1 → T2 → T3.")))),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(RC, { tone: "green", title: "היחס בין ההגדרות" }, "שקילות קונפליקטים גוררת שקילות מבטים, ולכן בר-סדרתיות קונפליקטית גוררת בר-סדרתיות מבטית. ההפך לא נכון כשיש כתיבות עיוורות."),
+      ce11(RC, { tone: "red", title: "המחיר" }, "בדיקת בר-סדרתיות מבטית היא בעיה NP-שלמה כשיש כתיבות עיוורות. גרף קדימויות נבדק ביעילות.")),
+    ce11(RP, null, "שקף 59: תנועה שכל הכתיבות שלה עיוורות, שאף אחד לא קורא את מה שכתבה, ושהיא לא כותבת אף ערך סופי, היא חסרת השפעה. אפשר פשוט למחוק אותה מהתזמון.")
+  ),
+  ce11(Section, { id: "x-ex23", title: "דוגמה ממבחן 2023: נכון רק בזכות הערכים", icon: Target, slides: [60, 63] },
+    ce11(TxSched, { caption: "מבחן 2023 (גם בתרגול 11)", cols: ["#", "T1", "T2"], rows: [["1", "", "read(A)"], ["2", "", "read(B)"], ["3", "", "if (A>100) B=A+B"], ["4", "read(B)", ""], ["5", "read(A)", ""], ["6", "if (B>100) A=A+B else A=A+10", ""], ["7", "write(A)", ""], ["8", "", "else B=B+10"], ["9", "", "write(B)"]] }),
+    ce11(RP, null, "השאלה: אם ידוע ש-A=90 ו-B=90 לפני התזמון, האם הוא (1) בר-סדרתי, (2) בר-סדרתי קונפליקטית, (3) בר-סדרתי מבטים?"),
+    ce11("div", { className: "space-y-2" },
+      ce11(Reveal, { n: 1, q: "האם הוא בר-סדרתי קונפליקטית?" }, ce11(RP, null, "לא. T2 קוראת A לפני ש-T1 כותבת A: קשת T2 → T1. T1 קוראת B לפני ש-T2 כותבת B: קשת T1 → T2. יש מעגל.")),
+      ce11(Reveal, { n: 2, q: "האם הוא בר-סדרתי מבטים?" }, ce11(RP, null, "לא. בסדר T1 → T2, T2 הייתה קוראת את A ש-T1 כתבה (ולא את הערך ההתחלתי). בסדר T2 → T1, T1 הייתה קוראת את B ש-T2 כתבה. בשני הסדרים מקור קריאה משתנה.")),
+      ce11(Reveal, { n: 3, q: "אז מה התשובה?" }, ce11(RP, null, "תשובה 1 בלבד: בר-סדרתי. עם A=B=90 התזמון נותן A=100 ו-B=100 (שני התנאים לא מתקיימים), וגם שני הסדרים הסדרתיים נותנים A=100 ו-B=100. התוצאה זהה לתוצאה סדרתית, למרות שמקור הקריאה השתנה. ההגדרות הקונפליקטית והמבטית לא מסתכלות על הערכים, ולכן הן פוסלות את התזמון."))),
+    ce11(RC, { tone: "amber", title: "הלקח" }, "בר-סדרתיות קונפליקטית ומבטית הן תנאים מספיקים שנבדקים מהתזמון בלבד. בר-סדרתיות 'אמיתית' יכולה להתקיים בזכות ערכים מסוימים, גם כששתי הבדיקות נכשלות.")
+  ),
+  ce11(Section, { id: "x-lock", title: "בקרת מקביליות בנעילות ו-2PL", icon: Lock, slides: [64, 66] },
+    ce11(RP, null, "המטרה היא שייווצרו רק תזמונים ברי-סדרתיות. לכל פריט שני סוגי מנעולים, והבקשות מופנות למנהל הנעילות (Lock Manager)."),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(MiniCard, { icon: Users, title: "מנעול משותף · S", tone: "green" }, rt("נדרש לפני קריאה. כמה תנועות יכולות להחזיק אותו יחד, בתנאי שלאף תנועה אין X על הפריט.")),
+      ce11(MiniCard, { icon: Lock, title: "מנעול בלעדי · X", tone: "red" }, rt("נדרש לפני כתיבה. רק תנועה אחת מחזיקה אותו, ואז לאף תנועה אחרת אין שום מנעול על הפריט. אפשר לשדרג S ל-X."))),
+    ce11(RC, { tone: "accent", title: "Two-Phase Locking (2PL)" }, "אחרי שתנועה משחררת מנעול כלשהו, היא לא יכולה לבקש מנעולים נוספים. שלב 1 (Growing): רק רוכשת. שלב 2 (Shrinking): רק משחררת. משפט: אם כל התנועות מקיימות 2PL, התזמון בר-סדרתי קונפליקטית. הוכחה: מעגל בגרף הקדימויות היה מחייב שתנועה כלשהי תשחרר מנעול לפני שהיא מקבלת מנעול אחר, בסתירה ל-2PL."),
+    ce11(TxRows, { w: "110px", ltr: true, rows: [["S + S", "תואמים (מותר)."], ["S + X", "לא תואמים (נחסם)."], ["X + S", "לא תואמים (נחסם)."], ["X + X", "לא תואמים (נחסם)."]] }),
+    ce11(RP, null, "מנהל המנעולים מחזיק לכל פריט את רשימת התנועות שמחזיקות בו מנעול, את סוג המנעול ומצביע לתור הבקשות. קבלה ושחרור של מנעול הן פעולות אטומיות.")
+  ),
+  ce11(Section, { id: "x-dead", title: "קיפאון (Deadlock): גילוי ומניעה", icon: AlertTriangle, slides: [67, 71] },
+    ce11(RP, null, "קיפאון הוא מעגל של תנועות שבו כל אחת מחכה למנעול שמחזיקה הבאה במעגל. 2PL לא מונע קיפאון."),
+    ce11("div", { className: "grid lg:grid-cols-[1fr_1fr] gap-3 items-start" },
+      ce11("div", { className: "space-y-2" },
+        ce11(RC, { tone: "accent", title: "גילוי: גרף Waits-For" }, "צומת לכל תנועה, וקשת T1 → T2 אם T1 מחכה למנעול ש-T2 מחזיקה. מפעם לפעם בודקים אם יש מעגל, ואם יש, מבטלים תנועה אחת במעגל ומתחילים אותה מחדש. חלופה: Timeout, כלומר אם אין התקדמות זמן מה, מניחים קיפאון ומבצעים ABORT."),
+        ce11(TxSched, { caption: "שקף 68", cols: ["T1", "T2", "T3", "T4"], rows: [["S(A), R(A)", "", "", ""], ["", "X(B), W(B)", "", ""], ["", "", "S(C), R(C)", ""], ["S(B) ← מחכה", "", "", ""], ["", "X(C) ← מחכה", "", ""], ["", "", "X(A) ← מחכה", ""], ["", "", "", "X(B) ← מחכה"]] })),
+      ce11("div", { className: "rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" }, ce11("div", { className: "text-[12px] font-bold text-[var(--muted)] mb-1" }, rt("Waits-For: המעגל T1 → T2 → T3 → T1")), ce11(TxGraph, { nodes: [1, 2, 3, 4], edges: [{ from: 1, to: 2 }, { from: 2, to: 3 }, { from: 3, to: 1 }, { from: 4, to: 2 }], hot: ["1>2", "2>3", "3>1"] }))),
+    ce11(RP, null, "מניעה: לכל תנועה חותמת זמן של זמן ההתחלה שלה. חותמת מוקדמת יותר = עדיפות גבוהה יותר. נניח ש-T1 מבקשת מנעול ש-T2 מחזיקה:"),
+    ce11(TxRows, { w: "120px", ltr: true, rows: [["Wait-Die", "אם T1 ותיקה יותר, היא ממתינה. אחרת T1 מתבטלת (Die). צעירה שמבקשת מנעול עלולה להתבטל. יותר ביטולים."], ["Wound-Wait", "אם T1 ותיקה יותר, מבטלים את T2 (Wound). אחרת T1 ממתינה. צעירה שמחזיקה מנעול עלולה להתבטל. פחות ביטולים."]] }),
+    ce11(DeadlockLab, null),
+    ce11(RC, { tone: "green", title: "הרעבה (Starvation)" }, "תנועה שמתבטלת שוב ושוב לא תסתיים לעולם. הפתרון: כשמתחילים תנועה מחדש, משאירים לה את חותמת הזמן המקורית. כך היא הופכת עם הזמן לוותיקה, ובשתי השיטות הוותיקה ביותר לא מתבטלת.")
+  ),
+  ce11(Section, { id: "x-static", title: "Static 2PL ותקלות במנגנון הנעילות", icon: Settings2, slides: [72, 74] },
+    ce11(RC, { tone: "accent", title: "Static 2PL (שמרני)" }, "כל תנועה מבקשת את כל המנעולים שהיא צריכה כבר בהתחלה, ומחזיקה אותם עד הסוף. אם אי אפשר לתת את כולם, לא נותנים אף אחד, והתנועה ממתינה בתור. כל שחרור בודק אם אפשר להכניס תנועה מהתור. יתרון: אין Deadlock ולכן אין ABORT בגללו. חיסרון: פחות מקביליות."),
+    ce11(Reveal, { n: 1, q: "שקף 74: T1: W(X), R(Y) · T2: W(Y), R(Z) · T3: R(X), R(Y), R(Z) · T4: R(Z). Static 2PL, T1 ראשונה. מתי יכולה להסתיים הפעולה האחרונה של T3?" }, ce11(RP, null, "T3 צריכה RL על X, Y ו-Z, ו-T1 מחזיקה WL(X) ו-RL(Y). לכן T3 'קפואה' עד ש-T1 מסיימת (שתי פעולות). T2 צריכה WL(Y), כך שגם היא ממתינה ל-T1. אם T3 רצה מיד אחרי T1, היא מסיימת בשלב 5. אם T2 לפניה: שלב 7. אם T4 לפניה: שלב 6. אם T4 ו-T2 לפניה: שלב 8. כלומר 5, 6, 7 או 8. ב-2PL רגיל T3 הייתה יכולה להתחיל מוקדם יותר.")),
+    ce11(Reveal, { n: 2, q: "שקף 73: T1:R(X), T2:R(X), T1:W(X), T1:R(Z), T3:R(X), T1:W(X). ה-DBMS משתמש ב-2PL (לא Static), ותנועה משחררת מנעולים רק בסיום. איזו תקלה מאפשרת את התזמון?" }, ce11(RP, null, "T1 קיבלה X-lock על X לפני W(X), ולא שחררה אותו, כי הפעולה האחרונה שלה היא עוד W(X). ובכל זאת T3 קוראת את X באמצע, כלומר קיבלה מנעול משותף בזמן שיש מנעול בלעדי על אותו משאב (תשובה 3). שימו לב: במבחן 2022 מועד א׳ (ש׳ 20) מופיעה גרסה עם T3: R(X), W(X) בסוף, ושם התשובה הרשמית היא מנעול בלעדי לצד מנעול בלעדי. התזמון המדויק קובע את התשובה.")),
+    ce11(QuickCheck, { q: "מה מבטיח Static 2PL שלא מבטיח 2PL רגיל?", options: ["בר-סדרתיות קונפליקטית", "שאין קיפאון", "שאין פאנטומים", "שאין צורך במנעולים משותפים"], correct: 1, explain: "גם 2PL רגיל מבטיח בר-סדרתיות קונפליקטית. Static 2PL מבקש הכול מראש, ולכן תנועה אף פעם לא מחזיקה מנעול בזמן שהיא מחכה לאחר." })
+  ),
+  ce11(Section, { id: "x-phantom", title: "בעיית הפאנטומים", icon: Search, slides: [75, 77] },
+    ce11(RP, null, "בר-סדרתיות קונפליקטית מבטיחה סדרתיות רק אם קבוצת הפריטים קבועה. כש-T1 מחפשת רשומות לפי תנאי ו-T2 מוסיפה רשומה חדשה שמקיימת אותו, T1 עלולה לראות 'פאנטום'."),
+    ce11(RC, { tone: "red", title: "הדוגמה: EMPS(Name, Dept, Age)" }, "T1 נועלת את כל רשומות CS ומוצאת את המבוגר ביותר (71). T2 מוסיפה ל-CS עובד בן 75 (אין עליו מנעול, הוא חדש), נועלת את EE, מוחקת את המבוגר ביותר שם (80) ומשחררת. T1 נועלת את EE ומוצאת 63. התוצאה (71, 63) לא מתאימה לאף סדר סדרתי: T1 ראשונה הייתה מחזירה (71, 80), ו-T1 שנייה (75, 63). והכול מקיים 2PL."),
+    ce11(RC, { tone: "green", title: "הפתרון: נעילת פרדיקטים (Predicate Locking)" }, "נועלים את כל הרשומות שמקיימות תנאי, כמו DEPT = 'CS' או AGE > 50, כולל רשומות עתידיות. בפועל: עם אינדקס על DEPT נועלים את הבלוקים שבהם נמצאות (או צריכות להימצא) הכניסות. נעילת פרדיקטים כללית יקרה, ולכן משתמשים בנעילת טווח (Range Locking) על אינדקסים. ב-SQL, רמת SERIALIZABLE מיישמת זאת.")
+  ),
+  ce11(Section, { id: "x-recov", title: "התאוששות: Recoverable, ACR ו-Strict", icon: ShieldCheck, slides: [78, 86] },
+    ce11(RP, null, "מנגנון ההתאוששות מבטל את כל הפעולות של תוכנית שנפלה לפני Commit, ומוודא שכל הפעולות של תוכנית שהתחייבה נשמרות. סיבות לכשל: קריסת מחשב, שגיאה בתנועה (חילוק באפס, פרמטר שגוי), תנאי חריג (יתרה לא מספיקה), החלטה של בקרת המקביליות (קיפאון או הפרת סדרתיות), כשל בדיסק, ואסונות פיזיים."),
+    ce11(RC, { tone: "red", title: "תזמון שלא מאפשר התאוששות (שקף 81)" }, "Tj קוראת A ש-Ti כתבה ומתחייבת, ואז Ti נכשלת לפני ה-Commit שלה. אי אפשר לסיים את Ti, ואי אפשר לבטל אותה, כי הביטול מחייב לבטל גם את Tj שכבר התחייבה. ואם Tj עוד לא התחייבה, הביטול של Ti גורר את ביטולה: מפל הפלות (Cascading Aborts)."),
+    ce11(TxRows, { w: "130px", ltr: true, rows: [["Recoverable", "כל תנועה מתחייבת רק אחרי שכל התנועות שמהן קראה התחייבו. דוגמה: w1(A) w1(B) w2(A) r2(B) c1 c2."], ["ACR", "Avoids Cascading Rollback: קוראים רק ערכים של תנועות שכבר התחייבו. דוגמה: w1(A) w1(B) w2(A) c1 r2(B) c2."], ["Strict", "קוראים וכותבים רק פריטים שהתנועה שכתבה אותם כבר התחייבה. דוגמה: w1(A) w1(B) c1 w2(A) r2(B) c2."]] }),
+    ce11(RC, { tone: "accent", title: "היחסים" }, "Serial ⊂ Strict ⊂ ACR ⊂ Recoverable. בנוסף, Serializable ו-Recoverable הן קבוצות נפרדות שחופפות חלקית: תזמון יכול להיות אחד בלי השני."),
+    ce11(ScheduleLab, { presets: TX_PRESETS_REC, initial: 1, title: "בודק תזמונים: Recoverable, ACR ו-Strict" }),
+    ce11(RC, { tone: "green", title: "Strict 2PL" }, "2PL רגיל ועוד דרישה: תנועה משחררת את כל המנעולים רק אחרי Commit. כך נמנע מפל הפלות, השחזור פשוט (מחזירים את ה-BFIM), והבר-סדרתיות הקונפליקטית נשמרת. זה הפרוטוקול הנפוץ בפועל."),
+    ce11(Reveal, { n: 1, q: "שקף 86: R1(X) R1(Y) R2(X) W2(X) W1(X) W1(Y) R2(Y) W2(Y). האם התזמון בר-סדרתי, והאם Strict 2PL מונע אותו?" }, ce11(RP, null, "T1 קוראת X לפני ש-T2 כותבת X (קשת T1 → T2), ו-T2 כותבת X לפני ש-T1 כותבת X (קשת T2 → T1). יש מעגל, ולכן לא בר-סדרתי קונפליקטית, וגם לא מבטית. Strict 2PL מונע אותו: כש-T2 מבקשת X-lock על X בשלב 4, ל-T1 יש S-lock על X שלא ישתחרר עד סופה. T2 נחסמת, והתוצאה היא הסדר T1 ואז T2. (בשקף הקונפליקט הראשון מסומן WR, אבל זו קריאה ואחריה כתיבה, כלומר RW.)"))
+  ),
+  ce11(Section, { id: "x-iso", title: "רמות בידוד ב-SQL", icon: Filter, slides: [87, 92] },
+    ce11(RP, null, "SQL2 מאפשר לקבוע לכל תנועה רמת בידוד. ככל שהרמה נמוכה יותר, מנעולי הקריאה קצרים יותר (או לא קיימים), ויש יותר מקביליות ויותר אנומליות. מנעולי כתיבה זהים בכל הרמות: בלעדיים, ועד סוף התנועה."),
+    ce11("div", { className: "rounded-xl border border-[var(--line)] overflow-hidden text-[13px]", dir: "ltr" }, [["Isolation level", "Dirty read", "Non-repeatable", "Phantom"], ["READ UNCOMMITTED", "yes", "yes", "yes"], ["READ COMMITTED", "no", "yes", "yes"], ["REPEATABLE READ", "no", "no", "yes"], ["SERIALIZABLE", "no", "no", "no"]].map((r, i) => ce11("div", { key: i, className: cx("grid grid-cols-[1.6fr_1fr_1fr_1fr] px-2", i === 0 ? "bg-[var(--surface-3)] font-bold" : i % 2 ? "" : "bg-[var(--surface-2)]") }, r.map((c, j) => ce11("div", { key: j, className: cx("py-1.5 px-1 mono", j > 0 && "text-center", c === "yes" && "text-[var(--red)] font-semibold", c === "no" && "text-[var(--green)] font-semibold") }, c))))),
+    ce11(IsolationLab, null),
+    ce11(CodeWindow, { title: "transaction.sql", code: "SET TRANSACTION READ WRITE\n  ISOLATION LEVEL SERIALIZABLE;\nINSERT INTO EMPLOYEE (FNAME, LNAME, SSN, DNO, SALARY)\n  VALUES ('Robert', 'Smith', '991004321', 2, 35000);\nCOMMIT;   -- or: ROLLBACK;" }),
+    ce11(RP, null, "ב-SQL אין פקודה מפורשת לתחילת תנועה: היא מתחילה אוטומטית, וחייבת להסתיים ב-COMMIT או ב-ROLLBACK. ב-Java (JDBC) ובפייתון (psycopg2) יש מצב AutoCommit: אם הוא true, כל פקודה מתבצעת ומתחייבת מיד. בלי AutoCommit קוראים בעצמכם ל-con.commit() בסוף, ול-con.rollback() בבלוק except."),
+    ce11(QuickCheck, { q: "באיזו רמה מנעולי קריאה משתחררים מיד אחרי הקריאה?", options: ["READ UNCOMMITTED", "READ COMMITTED", "REPEATABLE READ", "SERIALIZABLE"], correct: 1, explain: "ב-READ COMMITTED קוראים רק נתונים שהתחייבו, אבל המנעול משתחרר מיד, ולכן קריאה חוזרת יכולה לתת ערך אחר. ב-READ UNCOMMITTED לא לוקחים מנעול קריאה בכלל." })
+  ),
+  ce11(Section, { id: "x-wal", title: "יומן WAL ומדיניות Steal / Force", icon: HardDrive, slides: [93, 98] },
+    ce11(RP, null, "הארכיטקטורה הפשוטה: שרת המסד עם מטמון (DB Buffer) בזיכרון, המסד היציב בדיסק, יומן (LOG) על דיסק נפרד, וארכיון. היומן רושם כל שינוי: הערך לפני (BFIM, Before Image) והערך אחרי (AFIM, After Image), ומידע כמו Commit. כל רשומה מצביעה לרשומה הקודמת והבאה של אותה תנועה."),
+    ce11(RC, { tone: "accent", title: "כלל WAL (Write-Ahead Log)" }, "שינוי נכתב למסד בדיסק רק אחרי שנכתב ליומן בדיסק, ותנועה חייבת לכתוב את כל השינויים שלה ליומן לפני ה-Commit. הכתיבה ליומן סדרתית (תמיד לסוף), ולתנועה מספיק בערך בלוק אחד ביומן."),
+    ce11("div", { className: "grid sm:grid-cols-2 gap-3" },
+      ce11(MiniCard, { icon: Zap, title: "No-Force", tone: "green" }, rt("לא מחייבים תנועה שהתחייבה לכתוב לדיסק את הבלוקים ששינתה. אם יש קריסה, משחזרים מהיומן (Redo).")),
+      ce11(MiniCard, { icon: ArrowLeftRight, title: "Steal", tone: "amber" }, rt("מותר לפנות לדיסק בלוק עם שינויים של תנועה שעוד לא התחייבה, כשצריך מקום במטמון. אם התנועה לא תסתיים, היומן מאפשר לבטל (Undo)."))),
+    ce11(TxRows, { w: "190px", ltr: true, rows: [["Steal / No-Force", "Undo + Redo. ברירת המחדל, הכי הרבה מקביליות."], ["Steal / Force", "Undo, בלי Redo."], ["No-Steal / No-Force", "Redo, בלי Undo."], ["No-Steal / Force", "בלי Undo ובלי Redo. הכי מעט מקביליות."]] }),
+    ce11(QuickCheck, { q: "המערכת עובדת ב-Steal / No-Force. מה צריך לעשות בשחזור?", options: ["רק Undo", "רק Redo", "גם Undo וגם Redo", "שום דבר: הכול כבר בדיסק"], correct: 2, explain: "Steal: ייתכן שבדיסק יש שינויים של תנועות שלא התחייבו, ולכן Undo. No-Force: ייתכן ששינויים של תנועות שהתחייבו לא הגיעו לדיסק, ולכן Redo." })
+  ),
+  ce11(Section, { id: "x-aries", title: "ARIES: ניתוח, Redo ו-Undo", icon: RotateCcw, slides: [99, 137] },
+    ce11(RP, null, "ARIES (Algorithm for Recovery and Isolation Exploiting Semantics) משחזר אחרי קריסה בשלושה שלבים. כדי לא לסרוק את כל היומן, כותבים מדי פעם נקודת ביקורת (Checkpoint) ששומרת ביומן את טבלת הטרנזקציות (TT) ואת טבלת הדפים המלוכלכים (DPT). פעולת Flush מעתיקה דפים לדיסק ומוחקת אותם מה-DPT, אבל היא לא נרשמת ביומן."),
+    ce11("div", { className: "grid sm:grid-cols-3 gap-3" },
+      ce11(MiniCard, { icon: Search, title: "1. Analysis", tone: "accent" }, rt("מהצ'קפוינט האחרון ועד סוף היומן. בונים מחדש את TT ואת DPT. בסוף יודעים אילו תנועות לא התחייבו: ה-Undo_Set.")),
+      ce11(MiniCard, { icon: Play, title: "2. Redo", tone: "green" }, rt("מה-LSN הקטן ביותר ב-DPT, קדימה. מבצעים מחדש את כל העדכונים, גם של תנועות שלא התחייבו, אבל מדלגים על מה שכבר בדיסק.")),
+      ce11(MiniCard, { icon: RotateCcw, title: "3. Undo", tone: "amber" }, rt("מהסוף להתחלה. מבטלים את כל הכתיבות של תנועות ב-Undo_Set, ועל כל ביטול כותבים רשומת פיצוי (CLR) ביומן."))),
+    ce11(RC, { tone: "accent", title: "מתי מדלגים על Redo של רשומה עם LSN = N על דף P (שקף 128)" }, "(1) P לא נמצא ב-DPT: השינוי כבר בדיסק. (2) ל-P יש ב-DPT ערך LSN גדול מ-N: השינוי כבר קיים. (3) קוראים את P מהדיסק, ואם N ≤ LSN(P) השינוי כבר הוחל. (4) אחרת מבצעים את השינוי."),
+    ce11(RP, null, "הדוגמה הגדולה (שקפים 101-137): שלוש תנועות, צ'קפוינט ב-LSN 3, ו-Flush שהעתיק לדיסק רק את C (LSN 4). אחרי הקריסה הניתוח מתחיל ב-LSN 3, ובסופו T1 ו-T2 מסומנות Commit ו-Undo_Set = {3}. ה-DPT שהתקבל לא זהה לזה שהיה בזיכרון לפני הקריסה, כי ה-Flush לא ביומן, אבל זה לא מפריע: שלב ה-Redo מתקן. ה-Redo מתחיל ב-LSN 4 (הקטן ב-DPT) ומשחזר את הנתונים. ה-Undo מתחיל בפעולה האחרונה של T3 (LSN 10 על E), ממשיך ל-LSN 7 (B), ונעצר כשה-PrevLSN הוא 0. בסוף T3 נמחקת מ-TT."),
+    ce11(RC, { tone: "amber", title: "הערה על ה-LSN בטבלת הדפים" }, "בדוגמאות של הקורס ה-LSN של דף ב-DPT מתעדכן בכל עדכון של הדף (למשל A עובר מ-1 ל-8). בספרות על ARIES שומרים ב-DPT את recLSN, כלומר ה-LSN הראשון שלכלך את הדף, ואז ה-Redo מתחיל לעיתים מוקדם יותר. בבחינה לכו לפי השיטה של הקורס, ואם יש ספק כתבו את ההנחה.")
+  ),
+  ce11(Section, { id: "x-ariesex", title: "תרגול ARIES וקריסה במהלך השחזור", icon: Calculator, slides: [138, 143] },
+    ce11(RP, null, "היומן: 10 T1 update P1 · 20 T2 update P2 · 30 T1 update P2 · 40 T1 update P3 · 50 begin-checkpoint · 60 T1 update P4 · 70 end-checkpoint · 80 T1 commit · 90 T2 update P1. בצ'קפוינט: TT = {T1: 40, T2: 20}, DPT = {P1: 10, P2: 30}."),
+    ce11(AriesStepper, null),
+    ce11("div", { className: "space-y-2" },
+      ce11(Reveal, { n: 1, q: "עד איזה LSN הצ'קפוינט מובטח להיות מעודכן?" }, ce11(RP, null, "LSN 50, לפי ה-begin-checkpoint.")),
+      ce11(Reveal, { n: 2, q: "מאיזה LSN מתחיל ה-Redo, ואילו רשומות לא יבוצעו בפועל?" }, ce11(RP, null, "מ-LSN 30, ה-LSN הקטן ביותר ב-DPT. LSN 40 לא מבוצע כי P3 לא ב-DPT. LSN 50, 70 ו-80 אינן רשומות עדכון.")),
+      ce11(Reveal, { n: 3, q: "מה נכתב ליומן אם החשמל כבה שוב רגע אחרי LSN 100?" }, ce11(RP, null, "אחרי האתחול השני טוענים את אותו צ'קפוינט, ו-T2 מסומנת Aborting עם Last LSN 100. Redo מבצע 30, 60, 90 ו-100. ב-Undo נכתבת רשומה אחת: LSN 110, ביטול של LSN 20. ה-CLR ב-LSN 100 לא מבוטל.")))
+  ),
+  ce11(Section, { id: "x-sum", title: "סיכום: מי מבטיח את ACID", icon: GraduationCap, slides: [144] },
+    ce11(TxRows, { w: "140px", ltr: true, rows: [["Atomicity", "בשלמותה או בכלל לא. מנגנון ההתאוששות."], ["Consistency", "תנועות נכונות על מסד עקבי משאירות אותו עקבי. בקרת המקביליות."], ["Isolation", "בידוד מתנועות אחרות. בקרת המקביליות (Strict 2PL)."], ["Durability", "אחרי Commit ההשפעה נשמרת. מנגנון ההתאוששות (WAL + ARIES)."]] }),
+    ce11(RC, { tone: "violet", title: "מה לקחת למבחן" }, "לבנות גרף קדימויות ולמצוא מעגל או סדר טופולוגי; לזהות כתיבה עיוורת ובר-סדרתיות מבטית; לקבוע אילו מנעולים נדרשים ב-2PL ומתי נוצר קיפאון; Wait-Die מול Wound-Wait; Recoverable ⊃ ACR ⊃ Strict; טבלת רמות הבידוד; ושלושת שלבי ARIES עם המספרים.")
+  )
+);
+const W11T_PAGES = [
+  { id: "u-def", label: "תנועה, תזמון ותזמון סדרתי" },
+  { id: "u-ser", label: "שקילות ובר-סדרתיות" },
+  { id: "u-conf", label: "קונפליקטים וגרף קדימויות" },
+  { id: "u-view", label: "כתיבה עיוורת ושקילות מבטים" },
+  { id: "u-16", label: "מבחן 2016 מועד א׳" },
+  { id: "u-23", label: "מבחן 2023" },
+  { id: "u-2pl", label: "2PL ותרגיל 2016" }
+];
+const W11TutorialSummary = () => ce11(React.Fragment, null,
+  ce11(SummaryHero, {
+    kicker: "תרגול 11 · עיבוד תנועות",
+    title: "בר-סדרתיות, גרף קדימויות ו-2PL",
+    subtitle: "חוזרים על ההגדרות מההרצאה ופותרים שאלות ממבחנים: האם תזמון בר-סדרתי, איך בונים גרף קדימויות, מתי כתיבה עיוורת משנה את התשובה, ואילו מנעולים צריך כדי שתזמון יקיים 2PL.",
+    meta: [ce11(Tag, { key: "a", tone: "violet" }, ce11(FlaskConical, { size: 12 }), " תרגול"), ce11(Tag, { key: "b", tone: "accent" }, ce11(Presentation, { size: 12 }), " 16 שקפים"), ce11(Tag, { key: "c", tone: "green" }, ce11(Network, { size: 12 }), " בודק תזמונים")],
+    goals: [rt("להגדיר תזמון, תזמון סדרתי, תזמונים שקולים ובר-סדרתיות."), rt("לזהות קונפליקטים ולבנות גרף קדימויות."), rt("להסביר למה כתיבה עיוורת יוצרת תזמון בר-סדרתי שאינו קונפליקטי."), rt("לקבוע אילו מנעולים לוקחים בכל שלב כדי לקיים 2PL.")],
+    toc: W11T_PAGES
+  }),
+  ce11(Section, { id: "u-def", title: "תנועה, תזמון ותזמון סדרתי", icon: ListChecks, slides: [2, 3] },
+    ce11(TxRows, { w: "130px", rows: [["תנועה", "סט של פעולות קריאה, כתיבה או שתיהן ממסד נתונים. למשל: Read(A), A += 100, Write(A)."], ["תזמון", "ביצוע של כמה תנועות במקביל. בכל רגע המעבד מבצע פעולה אחת."], ["תזמון סדרתי", "כל תנועה רצה ברצף עד שהיא נגמרת, והתנועות רצות אחת אחרי השנייה. למשל T1 → T2."]] }),
+    ce11(RC, { tone: "accent", title: "הערה מהתרגול" }, "מתחשבים רק בפעולות הקריאה והכתיבה. לא מציינים מה כל תנועה עושה עם הערך (למשל מוסיפה 100), כי התשובה צריכה להיות נכונה לכל חישוב.")
+  ),
+  ce11(Section, { id: "u-ser", title: "שקילות ובר-סדרתיות", icon: Shuffle, slides: [3, 5] },
+    ce11(RP, null, "שני תזמונים שקולים אם הם מורכבים מאותן תנועות ולשניהם אותה השפעה על המסד. בדוגמה מהתרגול A=10, B=20, ו-T1 ו-T2 מכפילות ב-2: T1 מטפלת ב-A ו-T2 ב-B. בשני התזמונים יוצא A=20, B=40, ולכן הם שקולים. תזמון בר-סדרתי הוא תזמון ששקול לתזמון סדרתי כלשהו."),
+    ce11("div", { className: "grid lg:grid-cols-2 gap-3" },
+      ce11(TxSched, { caption: "תזמון 1 · בר-סדרתי (שקול ל-T1 → T2)", cols: ["T1", "T2"], rows: [["R(A)", ""], ["", "R(C)"], ["W(A)", ""], ["R(B)", ""], ["", "W(C)"], ["W(B)", ""], ["", "R(B)"], ["", "W(B)"]] }),
+      ce11(TxSched, { caption: "תזמון 2 · לא בר-סדרתי", cols: ["T1", "T2"], rows: [["R(A)", ""], ["", "R(C)"], ["W(A)", ""], ["R(B)", ""], ["", "W(C)"], ["", "R(B)"], ["W(B)", ""], ["", "W(B)"]] })),
+    ce11(RC, { tone: "red", title: "למה תזמון 2 לא בר-סדרתי (שקף 5)" }, "אין תזמון סדרתי שקול: שתי התנועות קוראות את הערך המקורי של B לפני שאחת מהן כותבת. בתזמון סדרתי השנייה תמיד רואה את מה שהראשונה כתבה.")
+  ),
+  ce11(Section, { id: "u-conf", title: "קונפליקטים וגרף קדימויות", icon: Network, slides: [6, 9] },
+    ce11(RP, null, "קונפליקט: שתי תנועות שונות פועלות על אותו משאב, ולפחות אחת הפעולות היא כתיבה. Read-Read על אותו משאב אינו קונפליקט, וגם פעולות על משאבים נפרדים לא."),
+    ce11(RP, null, "תזמון בר-סדרתי קונפליקטית אם ורק אם גרף הקדימויות שלו חסר מעגלים. בונים אותו בשלושה שלבים: (1) צומת לכל תנועה וקשת Ti → Tj לכל קונפליקט שבו Ti קודמת; (2) בודקים מעגלים; (3) אם אין מעגל, הסדר הטופולוגי נותן את התזמון הסדרתי השקול."),
+    ce11(ScheduleLab, { presets: TX_PRESETS_TUT, initial: 0 }),
+    ce11(QuickCheck, { q: "בתזמון 2, אילו שני קונפליקטים יוצרים את המעגל?", options: ["R1(A)→R2(C) ו-W2(C)→W1(A)", "R1(B)→W2(B) ו-R2(B)→W1(B)", "W1(A)→W2(C) ו-R2(B)→W2(B)", "אין מעגל בתזמון 2"], correct: 1, explain: "T1 קוראת B לפני ש-T2 כותבת B (T1 → T2), ו-T2 קוראת B לפני ש-T1 כותבת B (T2 → T1)." })
+  ),
+  ce11(Section, { id: "u-view", title: "כתיבה עיוורת ושקילות מבטים", icon: Eye, slides: [10, 11] },
+    ce11("div", { className: "grid lg:grid-cols-[1fr_1fr] gap-3 items-start" },
+      ce11(TxSched, { caption: "בר-סדרתי, אבל לא קונפליקטית", cols: ["זמן", "T1", "T2", "T3"], rows: [["1", "R(X)", "", ""], ["2", "", "W(X)", ""], ["3", "W(X)", "", ""], ["4", "", "", "W(X)"]] }),
+      ce11("div", { className: "text-[13.5px] leading-relaxed" }, rt("הגרף: T1 → T2 (R1 לפני W2) ו-T2 → T1 (W2 לפני W1). יש מעגל. אבל הכתיבות של T2 ו-T3 עיוורות: הן לא קוראות את X. רק T1 קוראת, והיא קוראת את הערך ההתחלתי, ו-T3 כותבת את הערך הסופי. לכן התזמון שקול לסדר T1 → T2 → T3."))),
+    ce11(RC, { tone: "accent", title: "שקילות מבטים" }, "S1 ו-S2 שקולי מבטים אם: (1) אותן תנועות; (2) מי שקוראת ערך התחלתי של A ב-S1 קוראת אותו גם ב-S2; (3) מי שקוראת ערך של A שכתבה Tj ב-S1 קוראת אותו מ-Tj גם ב-S2; (4) מי שכותבת את הערך הסופי של A ב-S1 כותבת אותו גם ב-S2.")
+  ),
+  ce11(Section, { id: "u-16", title: "מבחן 2016 מועד א׳: האם התזמון בר-סדרתי?", icon: Target, slides: [12, 12] },
+    ce11("div", { className: "grid lg:grid-cols-2 gap-3" },
+      ce11(TxSched, { caption: "התזמון הנתון", cols: ["שלב", "T1", "T2"], rows: [["1", "Read(A)", ""], ["2", "", "Read(C)"], ["3", "Write(B)", ""], ["4", "", "Write(A)"]] }),
+      ce11(TxSched, { caption: "התזמון הסדרתי השקול", cols: ["שלב", "T1", "T2"], rows: [["1", "Read(A)", ""], ["2", "Write(B)", ""], ["3", "", "Read(C)"], ["4", "", "Write(A)"]] })),
+    ce11("div", { className: "space-y-2" },
+      ce11(Reveal, { n: 1, q: "האם התזמון בר-סדרתי?" }, ce11(RP, null, "כן. הקונפליקט היחיד הוא על A: T1 קוראת A לפני ש-T2 כותבת A, ולכן קשת T1 → T2. על B ועל C כל משאב נגיש לתנועה אחת בלבד. אין מעגל, והתזמון שקול ל-T1 → T2.")),
+      ce11(Reveal, { n: 2, q: "האם גם הסדר ההפוך, T2 → T1, היה עובד?" }, ce11(RP, null, "לא. בסדר T2 → T1 הכתיבה של T2 ל-A קודמת לקריאה של T1, ולכן T1 הייתה קוראת את הערך ש-T2 כתבה ולא את הערך ההתחלתי. הסדר בין הפעולות המתנגשות על A מתהפך. נסו את זה בבודק עם הדוגמה '2016 · בסדר ההפוך?'.")))
+  ),
+  ce11(Section, { id: "u-23", title: "מבחן 2023: התשובה תלויה בערכים", icon: Calculator, slides: [13, 13] },
+    ce11(RP, null, "זו אותה שאלה שנפתרת בהרצאה (שקפים 60-63). T2 קוראת A ו-B, T1 קוראת B ו-A, כותבת A לפי התנאי B > 100, ואז T2 כותבת B לפי התנאי A > 100. הערכים לפני התזמון: A=90, B=90."),
+    ce11(TxRows, { w: "200px", rows: [["בר-סדרתי קונפליקטית?", "לא. R2(A) לפני W1(A) נותן T2 → T1, ו-R1(B) לפני W2(B) נותן T1 → T2. מעגל."], ["בר-סדרתי מבטים?", "לא. בכל סדר סדרתי אחת התנועות הייתה קוראת ערך שהשנייה כתבה, ולא את הערך ההתחלתי."], ["בר-סדרתי?", "כן. התזמון נותן A=100, B=100, ושני הסדרים הסדרתיים נותנים את אותו הדבר."]] }),
+    ce11(QuickCheck, { q: "מה התשובה הנכונה במבחן?", options: ["1 בלבד: בר-סדרתי", "1+2", "1+3", "אף תשובה אינה נכונה"], correct: 0, explain: "רק בר-סדרתי, בזכות הערכים 90 ו-90. שתי הבדיקות שמבוססות על התזמון בלבד נכשלות." })
+  ),
+  ce11(Section, { id: "u-2pl", title: "פרוטוקול 2PL ותרגיל 2016 מועד א׳", icon: Lock, slides: [14, 16] },
+    ce11(RP, null, "2PL מבטיח שיתקבלו רק תזמונים ברי-סדרתיות. כדי לקרוא פריט מבקשים מנעול משותף, וכדי לכתוב מבקשים מנעול בלעדי, ואפשר לשדרג משותף לבלעדי. הבקשות מנוהלות על ידי מנהל הנעילות. אחרי ששחררתם מנעול כלשהו, אסור לבקש מנעולים נוספים: קודם רוכשים, אחר כך משחררים."),
+    ce11(TxSched, { caption: "הדוגמה מהתרגול (שקף 15)", cols: ["T1", "T2"], rows: [["S(A)", ""], ["R(A)", ""], ["", "S(C)"], ["", "R(C)"], ["X(A) ← שדרוג", ""], ["W(A)", ""]] }),
+    ce11(Reveal, { n: 1, q: "2016 מועד א׳, סעיף 2: האם אפשר להריץ את התזמון R1(A), R2(C), W1(B), W2(A) ולקיים 2PL? אילו מנעולים לוקחים?" }, ce11(RP, null, "כן. לפני שלב 1: T1 לוקחת S(A). לפני שלב 2: T2 לוקחת S(C). לפני שלב 3: T1 לוקחת X(B). אחרי שלב 3 ל-T1 יש כבר את כל המנעולים שהיא צריכה, ולכן מותר לה לשחרר את A (ואת B). לפני שלב 4: T2 לוקחת X(A), שכעת פנוי. אף תנועה לא ביקשה מנעול אחרי ששחררה מנעול.")),
+    ce11(QuickCheck, { q: "בתרגיל, למה T1 יכולה לשחרר את A לפני ש-T2 כותבת אותו?", options: ["כי T1 כבר סיימה לקרוא את A ולקחה את כל המנעולים שהיא צריכה (כולל X(B))", "כי 2PL מאפשר לשחרר מנעולים בכל רגע", "כי מנעול משותף לא צריך שחרור", "כי T2 מבטלת את T1"], correct: 0, explain: "ב-2PL השחרור מותר רק אחרי שהתנועה סיימה לרכוש. T1 לקחה X(B) לפני שלב 3, ולכן אחריו היא בשלב הצמצום." })
+  )
+);
+TRIVIA.forEach((t) => {
+  if (["tx1", "tx2", "tx3", "tx4", "tx5", "tx6"].includes(t.id)) t.w11 = true;
+});
+TRIVIA.push(
+  { id: "tx7", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 4-7, 144", q: "איזה מנגנון מבטיח כל אחת מתכונות ACID?", a: "Atomicity ו-Durability: מנגנון ההתאוששות (WAL ו-ARIES). Consistency ו-Isolation: בקרת המקביליות (למשל Strict 2PL).", ex: "Durability: אחרי Commit אפשר לשחזר כל שינוי מהיומן, גם אחרי קריסה." },
+  { id: "tx8", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 52-53", q: "איך בונים גרף קדימויות ומה הוא קובע?", a: "צומת לכל תנועה, וקשת Ti → Tj לכל זוג פעולות מתנגשות (אותו פריט, לפחות אחת כתיבה) שבו הפעולה של Ti קודמת. התזמון בר-סדרתי קונפליקטית אם ורק אם אין מעגל.", ex: "אם אין מעגל, מיון טופולוגי של הגרף נותן את התזמון הסדרתי השקול." },
+  { id: "tx9", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 83-84", q: "מה ההבדל בין תזמון Recoverable, ACR ו-Strict?", a: "Recoverable: תנועה מתחייבת רק אחרי שכל התנועות שמהן קראה התחייבו. ACR: קוראים רק ערכים של תנועות שהתחייבו. Strict: גם קוראים וגם כותבים רק פריטים שהכותבת שלהם התחייבה.", ex: "Serial ⊂ Strict ⊂ ACR ⊂ Recoverable. למשל w1(A) w1(B) w2(A) c1 r2(B) c2 הוא ACR אבל לא Strict, כי w2(A) דורסת ערך של T1 לפני c1." },
+  { id: "tx10", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 69-71", q: "חותמות הזמן של T1, T2, T3 הן 5, 10, 15. T3 מבקשת פריט ש-T2 מחזיקה. מה קורה ב-Wait-Die ומה ב-Wound-Wait?", a: "Wait-Die: T3 צעירה יותר ולכן מתבטלת (Die). Wound-Wait: T3 צעירה יותר ולכן ממתינה.", ex: "אם T1 הייתה מבקשת פריט של T2: ב-Wait-Die היא ממתינה, וב-Wound-Wait היא מבטלת את T2. כדי למנוע הרעבה, תנועה שמתחילה מחדש שומרת את חותמת הזמן המקורית." },
+  { id: "tx11", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 75-77", q: "מהי בעיית הפאנטומים, ולמה 2PL לא מונע אותה?", a: "תנועה קוראת רשומות לפי תנאי, ותנועה אחרת מוסיפה רשומה חדשה שמקיימת את התנאי. 2PL נועל רק רשומות קיימות, ולכן הרשומה החדשה לא נעולה.", ex: "הפתרון: נעילת פרדיקטים, ובפועל נעילת טווח על אינדקס. ב-SQL רק SERIALIZABLE מונעת פאנטומים." },
+  { id: "tx12", topic: "tx", w11: true, src: "הרצאה 11 · שקף 89", q: "איזו רמת בידוד מונעת Dirty Read ו-Non-repeatable Read, אבל עדיין מאפשרת Phantom?", a: "REPEATABLE READ.", ex: "READ UNCOMMITTED מאפשרת הכול, READ COMMITTED מונעת רק Dirty Read, ו-SERIALIZABLE מונעת את שלושתן." },
+  { id: "tx13", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 95-97", q: "מה אומר כלל WAL, ומה צריך לעשות בשחזור במדיניות Steal / No-Force?", a: "שינוי נכתב למסד בדיסק רק אחרי שנכתב ליומן, ותנועה כותבת את כל השינויים ליומן לפני ה-Commit. ב-Steal / No-Force צריך גם Undo וגם Redo.", ex: "Steal: בדיסק עלולים להיות שינויים של תנועות שלא התחייבו (Undo). No-Force: שינויים של תנועות שהתחייבו אולי לא הגיעו לדיסק (Redo)." },
+  { id: "tx14", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 99-100", q: "מהם שלושת שלבי ARIES, ובאיזה כיוון עובר כל אחד על היומן?", a: "Analysis: מהצ'קפוינט קדימה, בונה את טבלת הטרנזקציות ואת טבלת הדפים המלוכלכים. Redo: קדימה מה-LSN הקטן ביותר ב-DPT. Undo: אחורה מסוף היומן, מבטל תנועות שלא התחייבו.", ex: "ב-Redo מבצעים מחדש גם עדכונים של תנועות שלא התחייבו. על כל ביטול ב-Undo נכתבת רשומת פיצוי (CLR)." },
+  { id: "tx15", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 138-140", q: "בתרגיל ARIES: DPT בסוף הניתוח היא P1:90, P2:30, P4:60, ויש עדכון של T1 ל-P3 ב-LSN 40. מאיזה LSN מתחיל ה-Redo, ולמה LSN 40 לא מבוצע?", a: "מ-LSN 30, ה-LSN הקטן ביותר ב-DPT. LSN 40 לא מבוצע כי P3 לא נמצא ב-DPT, ולכן השינוי שלו כבר בדיסק.", ex: "גם LSN 50, 70 ו-80 לא מבוצעים, כי הן לא רשומות עדכון (צ'קפוינט ו-Commit). בפועל Redo מבצע את 30, 60 ו-90." },
+  { id: "tx16", topic: "tx", w11: true, src: "הרצאה 11 · שקפים 141-143", q: "במהלך ה-Undo של T2 נכתב CLR ב-LSN 100 (ביטול של LSN 90), ואז המערכת קרסה שוב. מה קורה בשחזור השני?", a: "טוענים את אותו צ'קפוינט. בסוף הניתוח T2 במצב Aborting עם Last LSN 100. Redo מבצע 30, 60, 90 ו-100. ב-Undo נכתבת רק רשומה אחת: LSN 110, ביטול של LSN 20.", ex: "CLR לא מבוטל לעולם. הוא מבטיח שלא נבטל פעמיים את אותה פעולה אחרי קריסה חוזרת." },
+  { id: "tx17", topic: "tx", w11: true, src: "מבחן 2023 · הרצאה 11 שקפים 60-63", q: "T2: read(A), read(B); T1: read(B), read(A), אם B>100 אז A=A+B אחרת A=A+10, write(A); T2: אם A>100 אז B=A+B אחרת B=B+10, write(B). ידוע ש-A=B=90. האם התזמון בר-סדרתי, בר-סדרתי קונפליקטית, בר-סדרתי מבטים?", a: "רק בר-סדרתי. לא קונפליקטית (מעגל T1 ↔ T2) ולא מבטית (בכל סדר סדרתי מקור קריאה משתנה).", ex: "עם 90 ו-90 התזמון נותן A=100, B=100, בדיוק כמו שני הסדרים הסדרתיים. הבדיקות הפורמליות לא מסתכלות על הערכים." },
+  { id: "tx18", topic: "tx", w11: true, src: "2021 מועד א׳ · ש׳ 12", q: "R1(A) R1(B) R1(C) W3(A) R2(A) W1(C) W2(C) W3(B) R3(C) R2(C) W3(B). איזה שינוי יהפוך את התזמון לבר-סדרתי קונפליקטית: (a) להעביר את W3(A) אחרי R2(A); (b) להעביר את R3(C) לפני W3(B); (c) להעביר את W2(C) אל בין R3(C) ל-R2(C)?", a: "(a) ו-(c).", ex: "במקור יש מעגל T2 ↔ T3: W3(A) לפני R2(A) נותן T3 → T2, ו-W2(C) לפני R3(C) נותן T2 → T3. (a) הופך את הקשת על A, ו-(c) הופך את הקשת על C. ב-(b) R3(C) עדיין אחרי W2(C), והמעגל נשאר." },
+  { id: "tx19", topic: "tx", w11: true, src: "2021 מועד ב׳ · ש׳ 4", q: "r3(b) w2(c) w4(a) w1(b) r2(c) w3(b) r2(a) r2(b) r1(a) r3(c). אילו טענות נכונות לגבי גרף הקדימויות?", a: "התזמון אינו בר-סדרתי קונפליקטית; ל-T2 יש חץ ל-T3; וצריך להסיר לפחות שתי פעולות כדי לקבל גרף בלי מעגלים.", ex: "קשתות: T3 → T1 ו-T1 → T3 (על b), T1 → T2 ו-T3 → T2 (על b), T2 → T3 (על c), T4 → T1 ו-T4 → T2 (על a). אין חץ מ-T1 ל-T4, ול-T2 אין חץ ל-T1." },
+  { id: "tx20", topic: "tx", w11: true, src: "2022 מועד ב׳ · ש׳ 14", q: "R1(b) R2(b) R1(p) R1(c) R3(b) W1(c) W2(c) W3(p) R3(c) R2(c) W3(p). איזו הגדרה התזמון מקיים?", a: "בר-סדרתי קונפליקטית, ולכן גם בר-סדרתי מבטית.", ex: "הקשתות: T1 → T2 ו-T1 → T3 (על c ו-p), ו-T2 → T3 (W2(c) לפני R3(c)). אין מעגל, והסדר השקול הוא T1, T2, T3. התזמון עצמו לא סדרתי." },
+  { id: "tx21", topic: "tx", w11: true, src: "2022 מועד ב׳ · ש׳ 15", q: "R3(b) R1(b) W3(p) R2(b) R1(p) R1(c) W2(c) W1(c) R3(c) R2(c) W3(p). באיזו רמת בידוד התזמון יכול להתקיים?", a: "רק READ UNCOMMITTED.", ex: "R1(p) קוראת את הערך ש-T3 כתבה ב-W3(p), כש-T3 עוד לא סיימה (יש לה פעולה נוספת בסוף). זו קריאה מלוכלכת, ורק READ UNCOMMITTED מתירה אותה." },
+  { id: "tx22", topic: "tx", w11: true, src: "2022 מועד א׳ · ש׳ 19", q: "T1: R(X), T2: W(Y), T3: W(Z), T1: W(X), R(Y), T2: R(Z), עם 2PL. למה הבאג 'במקום לשדרג מנעול, מבקשים מנעול בלעדי חדש' גורם לקיפאון?", a: "T1 מחזיקה S(X) ומבקשת X(X) חדש. X לא מתיישב עם S, ולכן T1 מחכה למנעול שהיא עצמה מחזיקה, והיא תקועה לעולם.", ex: "התשובות הנכונות במבחן היו גם הבאגים שבהם בקשה על Y או על Z מבקשת בנוסף מנעול על X: בשני המקרים נוצר מעגל המתנה בין התנועות." },
+  { id: "tx23", topic: "tx", w11: true, src: "תרגול 11 · מבחן 2016 מועד א׳", q: "T1: Read(A), T2: Read(C), T1: Write(B), T2: Write(A). האם התזמון בר-סדרתי? והאם הסדר T2 → T1 היה שקול לו?", a: "כן, הוא שקול ל-T1 → T2: הקונפליקט היחיד הוא R1(A) לפני W2(A). הסדר T2 → T1 אינו שקול, כי בו T1 הייתה קוראת את A ש-T2 כתבה.", ex: "על B ועל C כל משאב נגיש לתנועה אחת בלבד, ולכן אין עליהם קונפליקט." },
+  { id: "tx24", topic: "tx", w11: true, src: "תרגול 11 · מבחן 2016 מועד א׳ סעיף 2", q: "אפשר להריץ את התזמון R1(A), R2(C), W1(B), W2(A) תחת 2PL? אילו מנעולים לוקחים?", a: "כן. T1: S(A) לפני שלב 1 ו-X(B) לפני שלב 3, ואז משחררת את A. T2: S(C) לפני שלב 2 ו-X(A) לפני שלב 4.", ex: "T1 משחררת את A רק אחרי שרכשה את כל המנעולים שלה, ולכן 2PL נשמר." }
+);
 const TutPlaceholder = ({ w, onLectures, onTrivia }) => /* @__PURE__ */ React.createElement(Card, { className: "p-8 sm:p-10 text-center fade-in" }, /* @__PURE__ */ React.createElement("div", { className: "mx-auto w-14 h-14 rounded-2xl grid place-items-center bg-[var(--violet-soft)] text-[var(--violet)] mb-3" }, /* @__PURE__ */ React.createElement(FlaskConical, { size: 26 })), /* @__PURE__ */ React.createElement("div", { className: "kicker mb-1" }, "שבוע ", String(w.n).padStart(2, "0"), " · תרגול"), /* @__PURE__ */ React.createElement("h2", { className: "font-display text-[24px] leading-tight" }, "התרגול של שבוע ", w.n, " עוד לא הועלה"), /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-[15px] text-[var(--muted)] max-w-[56ch] mx-auto leading-relaxed" }, rt("כשמצגת התרגול תעלה, יופיעו כאן סיכום שלה וסימולציות של הקוד. בינתיים — ההרצאה של השבוע מלאה בתרגילים מודרכים, ובלשונית שאלות הבקיאות יש שאלות ממבחנים על החומר.")), /* @__PURE__ */ React.createElement("div", { className: "mt-5 flex flex-wrap justify-center gap-2" }, /* @__PURE__ */ React.createElement(Btn, { variant: "solid", onClick: onLectures }, /* @__PURE__ */ React.createElement(Presentation, { size: 16 }), " להרצאה של השבוע"), /* @__PURE__ */ React.createElement(Btn, { variant: "outline", onClick: onTrivia }, /* @__PURE__ */ React.createElement(Brain, { size: 16 }), " לשאלות הבקיאות")));
 const TutTabs = ({ TUTX, TUT, deck, setDeck }) => {
   const parts = TUTX && TUTX.parts ? Object.entries(TUTX.parts) : [["p1", TUT]];
@@ -11350,6 +11930,15 @@ const WEEKS = [
     tutSub: "טרם הועלה",
     srcNote: "הרצאה 10 (נושא 9 חלק ב׳: אלגוריתמים לביצוע שאילתות)",
     ready: true
+  },
+  {
+    n: 11,
+    title: "עיבוד תנועות (Transactions)",
+    sub: "הרצאה 11 · תרגול 11 · שאלות בקיאות",
+    blurb: "איך מסד נתונים מריץ תנועות במקביל ונשאר נכון: ACID, תזמונים ובר-סדרתיות (גרף קדימויות, שקילות מבטים), נעילות ו-2PL, קיפאון, Recoverable / ACR / Strict, רמות בידוד, ושחזור עם WAL ו-ARIES.",
+    tutSub: "תרגול 11 · תנועות",
+    srcNote: "הרצאה 11 (נושא 10: ניהול תנועות), תרגול 11",
+    ready: true
   }
 ];
 const DECKS_BY_WEEK = {
@@ -11449,6 +12038,9 @@ DECKS_BY_WEEK[7] = {
 DECKS_BY_WEEK[8] = {
   p1: { label: "הרצאה 10", sub: "נושא 9 חלק ב׳ · אלגוריתמים", src: "DB_lec8.pdf", title: "Lecture 10", file: "הרצאה 10 · אלגוריתמים לביצוע שאילתות · 82 שקפים", pages: [{ id: "intro", label: "פתיחה" }, ...W8L_PAGES], Summary: W8LectureSummary }
 };
+DECKS_BY_WEEK[11] = {
+  p1: { label: "הרצאה 11", sub: "נושא 10 · ניהול תנועות", src: "DB_lec9.pdf", title: "Lecture 11", file: "הרצאה 11 · עיבוד תנועות (Transactions) · 144 שקפים", pages: [{ id: "intro", label: "פתיחה" }, ...W11L_PAGES], Summary: W11LectureSummary }
+};
 {
   const mk = (src, title, tab, sub, file, pages, Summary) => ({ src, title, tab, sub, file, pages: [{ id: "intro", label: "פתיחה" }, ...pages], Summary });
   TUTS_BY_WEEK[3] = { parts: { p1: TUTS_BY_WEEK[3], p2: mk("DB_tut4.pdf", "Tutorial 4", "תרגול 4", "אלגברה רלציונית", "תרגול 4 · אלגברה רלציונית · 40 שקפים", W3T2_PAGES, W3T2Summary) } };
@@ -11456,6 +12048,7 @@ DECKS_BY_WEEK[8] = {
   TUTS_BY_WEEK[5] = { parts: { p1: mk("DB_tut6.pdf", "Tutorial 6", "תרגול 6", "נרמול 1", "תרגול 6 · צורות נורמליות · 22 שקפים", W5T1_PAGES, W5T1Summary), p2: mk("DB_tut7.pdf", "Tutorial 7", "תרגול 7", "נרמול 2", "תרגול 7 · פירוק סכמות · 16 שקפים", W5T2_PAGES, W5T2Summary) } };
   TUTS_BY_WEEK[6] = mk("DB_tut8.pdf", "Tutorial 8", "תרגול 8", "תכנות ב-PL/pgSQL", "תרגול 8 · תכנות · 47 שקפים", W6T_PAGES, W6TutorialSummary);
   TUTS_BY_WEEK[7] = mk("DB_tut9.pdf", "Tutorial 9", "תרגול 9", "אופטימיזציה", "תרגול 9 · אופטימיזציה · 30 שקפים", W7T_PAGES, W7TutorialSummary);
+  TUTS_BY_WEEK[11] = mk("DB_tut11.pdf", "Tutorial 11", "תרגול 11", "עיבוד תנועות", "תרגול 11 · עיבוד תנועות (Transactions) · 16 שקפים", W11T_PAGES, W11TutorialSummary);
 }
 const MAIN_TABS = [
   { id: "lectures", label: "הרצאות", sub: "הבנת החומר", icon: Presentation, color: "var(--accent)" },
