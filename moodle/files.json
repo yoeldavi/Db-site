@@ -1,6 +1,13 @@
 {
  "files": [
   {
+   "kind": "exercise",
+   "title": "תרגול 11 · עיבוד תנועות (Transactions)",
+   "section": "תרגולים",
+   "url": "https://github.com/yoeldavi/course-materials/blob/main/databases/lectures-and-tutorials/DB_tut11.pdf",
+   "added": "2026-12-30"
+  },
+  {
    "kind": "lecture",
    "title": "הרצאה 11 · עיבוד תנועות (Transactions)",
    "section": "עיבוד תנועות",
